@@ -180,7 +180,7 @@ describe('Sales Validation Schemas', () => {
   });
 
   describe('serviceSchema and packageSchema', () => {
-    it('validates service', () => {
+    it('validates service with various units and categories', () => {
       const valid = serviceSchema.safeParse({
         name: 'Traditional Photography',
         category: 'photography',
@@ -190,6 +190,42 @@ describe('Sales Validation Schemas', () => {
         isActive: true,
       });
       expect(valid.success).toBe(true);
+
+      const validItem = serviceSchema.safeParse({
+        name: 'Deluxe Archival Album',
+        category: 'album',
+        unit: 'item',
+        pricePaise: 1500000,
+        effectiveFrom: '2026-04-01',
+      });
+      expect(validItem.success).toBe(true);
+
+      const validPerUnit = serviceSchema.safeParse({
+        name: 'Custom USB Box Deliverable',
+        category: 'miscellaneous',
+        unit: 'per_unit',
+        pricePaise: 250000,
+        effectiveFrom: '2026-04-01',
+      });
+      expect(validPerUnit.success).toBe(true);
+
+      const validCinema = serviceSchema.safeParse({
+        name: 'Heirloom 35mm Wedding Reel',
+        category: 'cinematography',
+        unit: 'per_event',
+        pricePaise: 12000000,
+        effectiveFrom: '2026-04-01',
+      });
+      expect(validCinema.success).toBe(true);
+
+      const validTravel = serviceSchema.safeParse({
+        name: 'Outstation Destination Travel',
+        category: 'travel',
+        unit: 'per_day',
+        pricePaise: 3500000,
+        effectiveFrom: '2026-04-01',
+      });
+      expect(validTravel.success).toBe(true);
 
       const invalid = serviceSchema.safeParse({
         name: 'X',

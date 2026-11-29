@@ -7,9 +7,20 @@ export type ServiceCategory =
   | 'drone'
   | 'album'
   | 'editing'
+  | 'travel'
+  | 'miscellaneous'
   | 'other';
 
-export type ServiceUnit = 'hour' | 'day' | 'session' | 'item' | 'fixed';
+export type ServiceUnit =
+  | 'per_event'
+  | 'per_day'
+  | 'per_hour'
+  | 'per_unit'
+  | 'hour'
+  | 'day'
+  | 'session'
+  | 'item'
+  | 'fixed';
 
 export type EventType =
   | 'wedding'

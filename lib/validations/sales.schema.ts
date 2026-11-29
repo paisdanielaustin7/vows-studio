@@ -138,17 +138,29 @@ export const serviceCategoryEnum = z.enum([
   'drone',
   'album',
   'editing',
+  'travel',
+  'miscellaneous',
   'other',
 ]);
 
-export const serviceUnitEnum = z.enum(['hour', 'day', 'session', 'item', 'fixed']);
+export const serviceUnitEnum = z.enum([
+  'per_event',
+  'per_day',
+  'per_hour',
+  'per_unit',
+  'hour',
+  'day',
+  'session',
+  'item',
+  'fixed',
+]);
 
 export const serviceSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(2, 'Service name must be at least 2 characters'),
   category: serviceCategoryEnum,
   description: z.string().trim().optional().nullable(),
-  unit: serviceUnitEnum.default('day'),
+  unit: serviceUnitEnum.default('per_day'),
   pricePaise: z.number().int().min(0, 'Price must be non-negative'),
   effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
   isActive: z.boolean().default(true),

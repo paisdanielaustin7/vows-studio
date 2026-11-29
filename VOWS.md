@@ -222,3 +222,25 @@ The project maintains dual Git remotes:
     - Sage Border Accent: `#D2DFD4` / `#D8E6DA` (dark mode `#2B3D2F`).
     - Deep Sage Text: `#35473A` / `#26382B` (dark mode `#A8C2AE` / `#E2EDE5`).
   - Applied to table headers, Grand Total breakdown containers, PDF headers, section borders, and remittance boxes, delivering a calm, bespoke atelier finish.
+
+---
+
+## 12. Service Catalogue Enum Mapping & Resilience
+
+- **Error:** `invalid input value for enum service_unit: "item"` occurred when adding a service in `/crm/services`.
+- **Root Cause Analysis:**
+  - The PostgreSQL `service_unit` enum (created in migration 001) originally defined `per_event`, `per_day`, `per_hour`, and `per_unit`.
+  - The UI and Zod validation schemas passed shorthand strings (`day`, `hour`, `session`, `item`, `fixed`), which PostgreSQL rejected when `"item"` was inserted.
+  - Similarly, `service_category` in PostgreSQL did not include aliases like `cinematography` (which maps to `videography`) or `other` (which maps to `miscellaneous`).
+- **Comprehensive Resolution:**
+  1. **Canonical Schema Normalizer (`lib/sales/service-units.ts`):**
+     - Implemented `toDbServiceUnit`: seamlessly maps shorthand aliases (`item`, `unit`, `fixed` -> `per_unit`; `day` -> `per_day`; `hour` -> `per_hour`; `session`, `event` -> `per_event`).
+     - Implemented `toDbServiceCategory`: maps category aliases (`cinematography` -> `videography`; `other` -> `miscellaneous`).
+     - Implemented `formatServiceUnit` and `normalizeServiceUnit`: delivers human-friendly editorial labels ("Per Day", "Per Hour", "Per Event", "Per Unit / Item") for table views and dropdowns.
+  2. **Server Action Interceptors (`server/actions/catalogue.actions.ts`):**
+     - `createServiceAction` and `updateServiceAction` pass all units and categories through `toDbServiceUnit` and `toDbServiceCategory` prior to database insertion or update. This guarantees zero PostgreSQL enum validation failures regardless of user choice.
+  3. **UI Enhancements (`components/catalogue/services-manager.tsx` & `packages-manager.tsx`):**
+     - Standardized dropdown options to canonical labels (`Per Day`, `Per Event / Session`, `Per Hour`, `Per Unit / Item`).
+     - Upgraded package card and item selects to format unit labels cleanly.
+  4. **Database Enum Expansion Migration (`supabase/migrations/20261130000031_catalogue_enum_resilience.sql`):**
+     - Added `ALTER TYPE service_unit ADD VALUE IF NOT EXISTS ...` and `ALTER TYPE service_category ADD VALUE IF NOT EXISTS ...` with `NOTIFY pgrst, 'reload schema';` for database-level enum expansion.

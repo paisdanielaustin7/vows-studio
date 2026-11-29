@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedUser, requirePermission } from '@/lib/auth';
 import { serviceSchema, ServiceInput, packageSchema, PackageInput } from '@/lib/validations/sales.schema';
 import { Service, Package, ServiceCategory, ServiceUnit } from '@/types/sales';
+import { toDbServiceUnit, toDbServiceCategory } from '@/lib/sales/service-units';
 import { ActionResult } from '@/types/auth';
 import { revalidatePath } from 'next/cache';
 
@@ -75,9 +76,9 @@ export async function createServiceAction(rawInput: ServiceInput): Promise<Actio
       .from('services')
       .insert({
         name: input.name,
-        category: input.category,
+        category: toDbServiceCategory(input.category),
         description: input.description || null,
-        unit: input.unit,
+        unit: toDbServiceUnit(input.unit),
         is_active: input.isActive,
         show_on_website: input.showOnWebsite,
         sort: input.sort,
@@ -138,9 +139,9 @@ export async function updateServiceAction(
       .from('services')
       .update({
         name: input.name,
-        category: input.category,
+        category: toDbServiceCategory(input.category),
         description: input.description || null,
-        unit: input.unit,
+        unit: toDbServiceUnit(input.unit),
         is_active: input.isActive,
         show_on_website: input.showOnWebsite,
         sort: input.sort,

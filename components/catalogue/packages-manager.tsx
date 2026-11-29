@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Package, Service } from '@/types/sales';
+import { formatServiceUnit } from '@/lib/sales/service-units';
 import {
   createPackageAction,
   updatePackageAction,
@@ -143,7 +144,7 @@ export function PackagesManager({
                     return {
                       serviceId: i.serviceId,
                       serviceName: match?.name || 'Service',
-                      unit: match?.unit || 'day',
+                      unit: match?.unit || 'per_day',
                       quantity: i.quantity,
                     };
                   }),
@@ -186,7 +187,7 @@ export function PackagesManager({
               return {
                 serviceId: i.serviceId,
                 serviceName: match?.name || 'Service',
-                unit: match?.unit || 'day',
+                unit: match?.unit || 'per_day',
                 quantity: i.quantity,
               };
             }),
@@ -292,7 +293,7 @@ export function PackagesManager({
                     <li key={idx} className="flex items-center justify-between">
                       <span className="truncate">{item.serviceName}</span>
                       <span className="font-mono text-xs text-outline shrink-0 ml-2">
-                        × {item.quantity} {item.unit}
+                        × {item.quantity} {formatServiceUnit(item.unit)}
                       </span>
                     </li>
                   ))}
@@ -426,7 +427,7 @@ export function PackagesManager({
                       >
                         {availableServices.map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name} ({s.unit})
+                            {s.name} ({formatServiceUnit(s.unit)})
                           </option>
                         ))}
                       </select>

@@ -3,6 +3,10 @@
 import * as React from 'react';
 import { Service, ServiceCategory, ServiceUnit } from '@/types/sales';
 import {
+  formatServiceUnit,
+  normalizeServiceUnit,
+} from '@/lib/sales/service-units';
+import {
   createServiceAction,
   updateServiceAction,
   archiveServiceAction,
@@ -22,17 +26,24 @@ import {
   X,
 } from 'lucide-react';
 
-const CATEGORIES: ServiceCategory[] = [
-  'photography',
-  'videography',
-  'cinematography',
-  'drone',
-  'album',
-  'editing',
-  'other',
+const CATEGORIES: Array<{ value: ServiceCategory; label: string }> = [
+  { value: 'photography', label: 'Photography' },
+  { value: 'videography', label: 'Videography' },
+  { value: 'cinematography', label: 'Cinematography' },
+  { value: 'drone', label: 'Drone' },
+  { value: 'album', label: 'Album' },
+  { value: 'editing', label: 'Editing' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'miscellaneous', label: 'Miscellaneous' },
+  { value: 'other', label: 'Other' },
 ];
 
-const UNITS: ServiceUnit[] = ['day', 'hour', 'session', 'item', 'fixed'];
+const UNITS: Array<{ value: ServiceUnit; label: string }> = [
+  { value: 'per_day', label: 'Per Day' },
+  { value: 'per_event', label: 'Per Event / Session' },
+  { value: 'per_hour', label: 'Per Hour' },
+  { value: 'per_unit', label: 'Per Unit / Item' },
+];
 
 export function ServicesManager({
   initialServices,
@@ -50,7 +61,7 @@ export function ServicesManager({
     name: '',
     category: 'photography' as ServiceCategory,
     description: '',
-    unit: 'day' as ServiceUnit,
+    unit: 'per_day' as ServiceUnit,
     priceRupees: '',
     effectiveFrom: new Date().toISOString().split('T')[0],
     isActive: true,
@@ -68,7 +79,7 @@ export function ServicesManager({
       name: '',
       category: 'photography',
       description: '',
-      unit: 'day',
+      unit: 'per_day',
       priceRupees: '',
       effectiveFrom: new Date().toISOString().split('T')[0],
       isActive: true,
@@ -85,7 +96,7 @@ export function ServicesManager({
       name: svc.name,
       category: svc.category,
       description: svc.description || '',
-      unit: svc.unit,
+      unit: normalizeServiceUnit(svc.unit),
       priceRupees: svc.currentPricePaise ? (Number(svc.currentPricePaise) / 100).toString() : '0',
       effectiveFrom: svc.priceEffectiveFrom || new Date().toISOString().split('T')[0],
       isActive: svc.isActive,
@@ -197,7 +208,12 @@ export function ServicesManager({
   const filtered =
     selectedCategory === 'all'
       ? services
-      : services.filter((s) => s.category === selectedCategory);
+      : services.filter(
+          (s) =>
+            s.category === selectedCategory ||
+            (selectedCategory === 'cinematography' && s.category === 'videography') ||
+            (selectedCategory === 'other' && s.category === 'miscellaneous')
+        );
 
   return (
     <div className="flex flex-col gap-6">
@@ -235,16 +251,16 @@ export function ServicesManager({
           </button>
           {CATEGORIES.map((cat) => (
             <button
-              key={cat}
+              key={cat.value}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
+              onClick={() => setSelectedCategory(cat.value)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors capitalize ${
-                selectedCategory === cat
+                selectedCategory === cat.value
                   ? 'bg-secondary-container text-on-secondary-container'
                   : 'text-on-surface-variant hover:bg-surface-container'
               }`}
             >
-              {cat}
+              {cat.label}
             </button>
           ))}
         </div>
@@ -304,7 +320,7 @@ export function ServicesManager({
                       {svc.category}
                     </span>
                   </td>
-                  <td className="py-3 px-4 capitalize text-on-surface-variant text-xs">{svc.unit}</td>
+                  <td className="py-3 px-4 text-on-surface-variant text-xs">{formatServiceUnit(svc.unit)}</td>
                   <td className="py-3 px-4 font-medium text-on-surface">
                     {svc.currentPricePaise ? formatINR(BigInt(svc.currentPricePaise)) : '—'}
                   </td>
@@ -395,8 +411,8 @@ export function ServicesManager({
                     className="h-9 px-3 bg-surface-container-lowest border border-outline-variant/40 rounded-lg text-xs capitalize text-on-surface"
                   >
                     {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                      <option key={c.value} value={c.value}>
+                        {c.label}
                       </option>
                     ))}
                   </select>
@@ -405,15 +421,15 @@ export function ServicesManager({
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-on-surface">Billing Unit *</label>
                   <select
-                    value={formData.unit}
+                    value={normalizeServiceUnit(formData.unit)}
                     onChange={(e) =>
                       setFormData({ ...formData, unit: e.target.value as ServiceUnit })
                     }
                     className="h-9 px-3 bg-surface-container-lowest border border-outline-variant/40 rounded-lg text-xs capitalize text-on-surface"
                   >
                     {UNITS.map((u) => (
-                      <option key={u} value={u}>
-                        Per {u}
+                      <option key={u.value} value={u.value}>
+                        {u.label}
                       </option>
                     ))}
                   </select>
