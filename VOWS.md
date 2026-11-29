@@ -196,3 +196,29 @@ The project maintains dual Git remotes:
   4. `components/settings/studio-profile-form.tsx`: Studio Phone (`md:col-span-1`, 33%) and Studio Email (`md:col-span-2`, 67%).
   5. `components/public/public-enquiry-form.tsx`: Mobile (`sm:col-span-1`, 33%) and Email Address (`sm:col-span-2`, 67%).
 - **Result:** Email IDs are completely visible across all screens and forms without truncation.
+
+---
+
+## 11. Quotation Deletion, Left-Aligned Branding, Professional Typography, Terms Synchronization & Sage Green Palette
+
+- **Quotation Row Deletion Action:**
+  - Added an individual delete icon button (`Trash2`) on every row in `components/quotations/quotations-table.tsx` with a confirmation dialog and optimistic UI removal.
+  - Supported via `server/actions/quotation.actions.ts`: `deleteQuotationAction` (and alias `deleteDraftQuotationAction`), permitting System Admin and Business Owner to delete any quotation to clear the view, and operational roles to delete draft, rejected, or expired quotes.
+- **Logo Left-Alignment Root Cause & Direct Fix:**
+  - Diagnosed that `public/images/logo-light.png` and `public/images/logo-dark.png` possessed an initial 113px transparent left margin (`bbox (113, 160, 1218, 598)`), giving the appearance of being indented or misaligned.
+  - Cropped both PNG assets flush to `bbox (0, 0, 1105, 438)` so the letter "V" of VOWS sits at exact `x=0`.
+  - Configured `object-left` and `alignSelf: 'flex-start'` across web components and PDF styles for crisp flush alignment with underlying text and headers.
+- **Professional, Neat Typography:**
+  - Replaced fancy decorative tracking (e.g. `tracking-widest uppercase` on subtitles and taglines) with professional, neat sans-serif typography (`text-xs text-outline mt-1 font-normal tracking-normal`).
+  - Switched Terms & Conditions in quotations and invoices from monospace fonts (`font-mono`) to elegant, readable sans-serif styling (`text-xs leading-relaxed text-on-surface-variant whitespace-pre-wrap font-normal p-3 rounded-lg bg-[#F7F9F6] dark:bg-[#161D18] border-l-2 border-[#4C6452] dark:border-[#829B87]`).
+- **Terms & Conditions Settings Synchronization:**
+  - Resolved cache staleness by updating `server/actions/settings.actions.ts` to revalidate `/crm/quotations/new`, `/crm/invoices/new`, `/crm/quotations`, `/crm/invoices`, and `/crm/settings/billing`.
+  - Initialized `terms` in `components/quotations/quotation-builder.tsx` from `settings?.defaultQuoteTerms` (with fallback) and updated via `useEffect` whenever settings are loaded. Synced default validity period from `settings?.defaultQuoteValidityDays`.
+  - Initialized `paymentTerms` in `components/finance/invoice-builder.tsx` from `settings?.defaultPaymentTerms || settings?.defaultInvoiceTerms`.
+- **Sage Green VOWS Palette Accents:**
+  - Lightly integrated the signature VOWS Sage Green theme across web views and generated PDF documents:
+    - Primary Sage Green: `#4C6452` (dark mode `#829B87`).
+    - Light Sage Tint: `#F0F4F1` (dark mode `#1E2920`).
+    - Sage Border Accent: `#D2DFD4` / `#D8E6DA` (dark mode `#2B3D2F`).
+    - Deep Sage Text: `#35473A` / `#26382B` (dark mode `#A8C2AE` / `#E2EDE5`).
+  - Applied to table headers, Grand Total breakdown containers, PDF headers, section borders, and remittance boxes, delivering a calm, bespoke atelier finish.

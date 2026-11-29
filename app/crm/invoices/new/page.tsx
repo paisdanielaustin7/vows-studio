@@ -1,6 +1,7 @@
 import React from 'react';
 import { getAuthenticatedUser, requirePermission } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { getBusinessSettingsAction } from '@/server/actions/settings.actions';
 import { InvoiceBuilder } from '@/components/finance/invoice-builder';
 
 export const metadata = {
@@ -12,12 +13,15 @@ export default async function NewInvoicePage() {
   requirePermission(user, 'invoices:create');
 
   const supabase = await createClient();
-  const { data: bookingsData } = await supabase
-    .from('bookings')
-    .select('id, booking_number, client_id, clients(full_name), booking_line_items(*)')
-    .neq('status', 'cancelled')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
+  const [{ data: bookingsData }, settingsRes] = await Promise.all([
+    supabase
+      .from('bookings')
+      .select('id, booking_number, client_id, clients(full_name), booking_line_items(*)')
+      .neq('status', 'cancelled')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false }),
+    getBusinessSettingsAction(),
+  ]);
 
   const bookings = (bookingsData || []).map((b: any) => ({
     id: b.id,
@@ -33,7 +37,7 @@ export default async function NewInvoicePage() {
 
   return (
     <div className="p-8 max-w-7xl mx-auto">
-      <InvoiceBuilder bookings={bookings} />
+      <InvoiceBuilder bookings={bookings} settings={settingsRes.data || null} />
     </div>
   );
 }

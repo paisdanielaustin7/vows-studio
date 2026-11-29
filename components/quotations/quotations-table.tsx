@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { deleteDraftQuotationAction } from '@/server/actions/quotation.actions';
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, Trash2, Eye, Loader2 } from 'lucide-react';
 
 interface QuotationsTableProps {
   initialQuotations: Quotation[];
@@ -43,8 +43,8 @@ export function QuotationsTable({ initialQuotations }: QuotationsTableProps) {
     });
   }, [quotations, searchTerm, selectedStatus]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this draft quotation? This cannot be undone.')) {
+  const handleDelete = async (id: string, quotationNumber: string) => {
+    if (!confirm(`Are you sure you want to delete quotation ${quotationNumber}? This will remove it from the list.`)) {
       return;
     }
     setIsDeleting(id);
@@ -178,23 +178,35 @@ export function QuotationsTable({ initialQuotations }: QuotationsTableProps) {
                     {formatINR(BigInt(q.totalPaise))}
                   </td>
                   <td className="py-3 px-4 text-center">{getStatusBadge(q)}</td>
-                  <td className="py-3 px-4 text-right space-x-2">
-                    <Link href={`/crm/quotations/${q.id}`}>
-                      <Button variant="ghost" size="sm" className="h-8 px-2 text-on-surface-variant hover:text-on-surface">
-                        View
-                      </Button>
-                    </Link>
-                    {q.status === 'draft' && (
+                  <td className="py-3 px-4 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Link href={`/crm/quotations/${q.id}`}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2.5 text-xs text-on-surface-variant hover:text-on-surface"
+                          title="View Quotation"
+                        >
+                          <Eye className="w-3.5 h-3.5 mr-1" />
+                          View
+                        </Button>
+                      </Link>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         disabled={isDeleting === q.id}
-                        onClick={() => handleDelete(q.id)}
-                        className="h-8 px-2 text-error hover:bg-error/10"
+                        onClick={() => handleDelete(q.id, q.quotationNumber)}
+                        className="h-8 w-8 text-outline hover:text-error hover:bg-error/10 transition-colors"
+                        title={`Delete ${q.quotationNumber}`}
+                        aria-label={`Delete ${q.quotationNumber}`}
                       >
-                        Delete
+                        {isDeleting === q.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
                       </Button>
-                    )}
+                    </div>
                   </td>
                 </tr>
               ))

@@ -249,7 +249,7 @@ export function QuotationDetailView({
                   alt="VOWS"
                   width={150}
                   height={50}
-                  className="h-9 w-auto object-contain dark:hidden"
+                  className="h-9 w-auto object-contain object-left dark:hidden"
                   priority
                 />
                 <Image
@@ -257,11 +257,11 @@ export function QuotationDetailView({
                   alt="VOWS"
                   width={150}
                   height={50}
-                  className="h-9 w-auto object-contain hidden dark:block"
+                  className="h-9 w-auto object-contain object-left hidden dark:block"
                   priority
                 />
               </div>
-              <p className="text-xs uppercase tracking-widest text-outline mt-1 font-medium">
+              <p className="text-xs text-outline mt-1 font-normal tracking-normal">
                 Wedding Cinematic &amp; Stills
               </p>
             </div>
@@ -316,13 +316,13 @@ export function QuotationDetailView({
           </div>
 
           {/* Line Items Table */}
-          <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/40 overflow-hidden">
-            <div className="p-4 bg-surface-container-low border-b border-outline-variant/40 flex justify-between items-center">
-              <h3 className="font-semibold text-sm text-on-surface">Deliverables & Line Items</h3>
-              <span className="text-xs text-outline">{items.length} items</span>
+          <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-[#D8E6DA] dark:border-[#2B3D2F] overflow-hidden">
+            <div className="p-4 bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] flex justify-between items-center">
+              <h3 className="font-semibold text-sm text-[#35473A] dark:text-[#A8C2AE]">Deliverables &amp; Line Items</h3>
+              <span className="text-xs text-[#5C7362] dark:text-[#8EAA94] font-medium">{items.length} items</span>
             </div>
             <table className="w-full text-left border-collapse text-sm">
-              <thead className="bg-surface-container-low/50 text-outline text-xs uppercase font-medium border-b border-outline-variant/20">
+              <thead className="bg-[#F0F4F1]/40 dark:bg-[#1E2920]/25 text-[#4A6050] dark:text-[#9BB3A1] text-xs uppercase font-medium border-b border-[#D8E6DA]/70 dark:border-[#2B3D2F]/70">
                 <tr>
                   <th className="py-2.5 px-4 w-12">#</th>
                   <th className="py-2.5 px-4">Description</th>
@@ -365,8 +365,8 @@ export function QuotationDetailView({
               )}
               {quotation.terms && (
                 <div className="pt-3 border-t border-outline-variant/30">
-                  <h4 className="text-xs uppercase font-semibold text-outline mb-1">Terms & Conditions</h4>
-                  <p className="text-xs text-on-surface-variant whitespace-pre-wrap font-mono">
+                  <h4 className="text-xs uppercase font-semibold text-outline mb-1.5">Terms &amp; Conditions</h4>
+                  <p className="text-xs leading-relaxed text-on-surface-variant whitespace-pre-wrap font-normal p-3 rounded-lg bg-[#F7F9F6] dark:bg-[#161D18] border-l-2 border-[#4C6452] dark:border-[#829B87]">
                     {quotation.terms}
                   </p>
                 </div>
@@ -428,12 +428,14 @@ export function QuotationDetailView({
               </div>
             )}
 
-            <div className="pt-4 border-t-2 border-outline-variant/40 space-y-1">
-              <span className="text-xs uppercase font-semibold text-outline">Grand Total</span>
-              <div className="text-2xl font-bold text-on-surface">
-                {formatINR(BigInt(quotation.totalPaise))}
+            <div className="pt-4 border-t border-[#D8E6DA] dark:border-[#2B3D2F]">
+              <div className="p-4 rounded-lg bg-[#F0F4F1]/80 dark:bg-[#1E2920]/50 border border-[#D8E6DA] dark:border-[#2B3D2F] space-y-1">
+                <span className="text-xs uppercase font-semibold text-[#4C6452] dark:text-[#A8C2AE]">Grand Total</span>
+                <div className="text-2xl font-bold text-[#26382B] dark:text-[#E2EDE5]">
+                  {formatINR(BigInt(quotation.totalPaise))}
+                </div>
+                <p className="text-[11px] text-[#5C7362] dark:text-[#8EAA94]">Inclusive of applicable taxes</p>
               </div>
-              <p className="text-[11px] text-outline">Inclusive of applicable taxes</p>
             </div>
           </div>
         </div>

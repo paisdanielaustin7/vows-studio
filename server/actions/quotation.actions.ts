@@ -498,9 +498,11 @@ export async function updateQuotationStatusAction(
 }
 
 /**
- * Soft deletes a draft quotation. Sent or accepted quotations cannot be deleted.
+ * Soft deletes a quotation to keep views clear and clean.
+ * System Admin and Business Owner can delete any quotation.
+ * Other roles can delete draft, expired, or rejected quotations.
  */
-export async function deleteDraftQuotationAction(id: string): Promise<ActionResult<void>> {
+export async function deleteQuotationAction(id: string): Promise<ActionResult<void>> {
   try {
     const user = await getAuthenticatedUser();
     requirePermission(user, 'quotations:delete');
@@ -518,7 +520,8 @@ export async function deleteDraftQuotationAction(id: string): Promise<ActionResu
       return { error: { code: 'NOT_FOUND', message: 'Quotation not found' } };
     }
 
-    if (q.status !== 'draft') {
+    const isPrivileged = ['system_admin', 'business_owner'].includes(user.role);
+    if (!isPrivileged && !['draft', 'expired', 'rejected'].includes(q.status)) {
       return {
         error: { code: 'FORBIDDEN', message: `Quotation ${q.quotation_number} is in ${q.status} status and cannot be deleted.` },
       };
@@ -547,3 +550,5 @@ export async function deleteDraftQuotationAction(id: string): Promise<ActionResu
     };
   }
 }
+
+export const deleteDraftQuotationAction = deleteQuotationAction;

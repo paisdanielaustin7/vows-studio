@@ -201,7 +201,7 @@ export function InvoicePdf({ data }: { data: InvoicePdfData }) {
               </Text>
             </View>
 
-            <View style={[pdfStyles.summaryRow, { borderTopWidth: 0.5, borderColor: '#d6d3d1', paddingTop: 4 }]}>
+            <View style={[pdfStyles.summaryRow, { borderTopWidth: 0.5, borderColor: '#D2DFD4', paddingTop: 4 }]}>
               <Text style={[pdfStyles.summaryLabel, { fontWeight: 'bold' }]}>Balance Due</Text>
               <Text style={[pdfStyles.summaryValue, { fontWeight: 'bold', color: balancePaise > 0 ? '#b91c1c' : '#047857' }]}>
                 {formatINR(BigInt(balancePaise))}

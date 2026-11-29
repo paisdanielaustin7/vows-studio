@@ -7,6 +7,7 @@ import { createInvoiceAction } from '@/server/actions/finance.actions';
 import { formatINR, toPaise, percentOf } from '@/lib/money';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BusinessSettings } from '@/types/sales';
 
 interface BookingOption {
   id: string;
@@ -22,6 +23,7 @@ interface BookingOption {
 
 interface InvoiceBuilderProps {
   bookings: BookingOption[];
+  settings?: BusinessSettings | null;
 }
 
 interface ItemDraft {
@@ -30,7 +32,7 @@ interface ItemDraft {
   unitPriceRupees: number;
 }
 
-export function InvoiceBuilder({ bookings }: InvoiceBuilderProps) {
+export function InvoiceBuilder({ bookings, settings }: InvoiceBuilderProps) {
   const router = useRouter();
 
   const [selectedBookingId, setSelectedBookingId] = useState(bookings[0]?.id || '');
@@ -48,7 +50,15 @@ export function InvoiceBuilder({ bookings }: InvoiceBuilderProps) {
   );
 
   const [notesToClient, setNotesToClient] = useState('Payment due upon receipt of invoice.');
-  const [paymentTerms, setPaymentTerms] = useState('Net 14 days via NEFT / UPI / Bank Transfer');
+  const [paymentTerms, setPaymentTerms] = useState(
+    settings?.defaultPaymentTerms || settings?.defaultInvoiceTerms || 'Net 14 days via NEFT / UPI / Bank Transfer'
+  );
+
+  useEffect(() => {
+    if (settings?.defaultPaymentTerms || settings?.defaultInvoiceTerms) {
+      setPaymentTerms((settings.defaultPaymentTerms || settings.defaultInvoiceTerms)!);
+    }
+  }, [settings?.defaultPaymentTerms, settings?.defaultInvoiceTerms]);
 
   // Discount
   const [discountType, setDiscountType] = useState<'none' | 'percent' | 'fixed'>('none');

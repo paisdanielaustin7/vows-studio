@@ -64,12 +64,12 @@ export function QuotationBuilder({
     }
   }, [initialEventDate]);
   
-  // Default validUntil: 14 days from today
+  // Default validUntil: from settings.defaultQuoteValidityDays or 14 days from today
   const defaultValidDate = useMemo(() => {
     const d = new Date();
-    d.setDate(d.getDate() + 14);
+    d.setDate(d.getDate() + (settings?.defaultQuoteValidityDays || 14));
     return d.toISOString().split('T')[0];
-  }, []);
+  }, [settings?.defaultQuoteValidityDays]);
   const [validUntil, setValidUntil] = useState<string>(defaultValidDate);
 
   const [gstApplied, setGstApplied] = useState<boolean>(settings?.gstEnabled ?? true);
@@ -84,8 +84,23 @@ export function QuotationBuilder({
   );
   const [internalNotes, setInternalNotes] = useState<string>('');
   const [terms, setTerms] = useState<string>(
-    '1. 20% advance booking deposit required to lock dates.\n2. 60% due on the first day of production.\n3. 20% due upon delivery of final deliverables.'
+    settings?.defaultQuoteTerms ||
+      '1. 20% advance booking deposit required to lock dates.\n2. 60% due on the first day of production.\n3. 20% due upon delivery of final deliverables.'
   );
+
+  useEffect(() => {
+    if (settings?.defaultQuoteTerms) {
+      setTerms(settings.defaultQuoteTerms);
+    }
+  }, [settings?.defaultQuoteTerms]);
+
+  useEffect(() => {
+    if (settings?.defaultQuoteValidityDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + settings.defaultQuoteValidityDays);
+      setValidUntil(d.toISOString().split('T')[0]);
+    }
+  }, [settings?.defaultQuoteValidityDays]);
 
   // Line Items
   const [items, setItems] = useState<BuilderLineItem[]>([

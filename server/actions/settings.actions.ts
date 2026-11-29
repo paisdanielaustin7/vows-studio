@@ -184,6 +184,11 @@ export async function updateBusinessSettingsAction(
     }
 
     revalidatePath('/crm/settings');
+    revalidatePath('/crm/settings/billing');
+    revalidatePath('/crm/quotations/new');
+    revalidatePath('/crm/invoices/new');
+    revalidatePath('/crm/quotations');
+    revalidatePath('/crm/invoices');
     return {};
   } catch (err: unknown) {
     const actionError = err as { code?: string; message?: string };

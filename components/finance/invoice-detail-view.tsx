@@ -237,7 +237,7 @@ export function InvoiceDetailView({
                   alt="VOWS"
                   width={160}
                   height={55}
-                  className="h-10 w-auto object-contain dark:hidden"
+                  className="h-10 w-auto object-contain object-left dark:hidden"
                   priority
                 />
                 <Image
@@ -245,11 +245,11 @@ export function InvoiceDetailView({
                   alt="VOWS"
                   width={160}
                   height={55}
-                  className="h-10 w-auto object-contain hidden dark:block"
+                  className="h-10 w-auto object-contain object-left hidden dark:block"
                   priority
                 />
               </div>
-              <p className="text-xs uppercase tracking-widest text-outline mt-1 font-medium">
+              <p className="text-xs text-outline mt-1 font-normal tracking-normal">
                 Wedding Cinematic &amp; Stills
               </p>
               <div className="text-xs text-on-surface-variant mt-2 space-y-0.5">
@@ -323,10 +323,10 @@ export function InvoiceDetailView({
           </div>
 
           {/* Line Items Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-lg border border-[#D8E6DA] dark:border-[#2B3D2F]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant/40 text-on-surface-variant uppercase tracking-wider font-semibold text-[11px]">
+                <tr className="bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] text-[#35473A] dark:text-[#A8C2AE] uppercase tracking-wider font-semibold text-[11px]">
                   <th className="py-2.5 px-3">#</th>
                   <th className="py-2.5 px-3">Service &amp; Deliverable</th>
                   <th className="py-2.5 px-3 text-center">Qty</th>
@@ -393,7 +393,7 @@ export function InvoiceDetailView({
                   <span>{formatINR(BigInt(invoice.igstPaise))}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold text-on-surface pt-2 border-t border-outline-variant/40">
+              <div className="flex justify-between text-sm font-bold text-[#26382B] dark:text-[#E2EDE5] pt-2 border-t border-[#D8E6DA] dark:border-[#2B3D2F] bg-[#F0F4F1]/60 dark:bg-[#1E2920]/40 p-2 rounded">
                 <span>Invoice Total</span>
                 <span>{formatINR(BigInt(invoice.totalPaise))}</span>
               </div>
@@ -402,17 +402,17 @@ export function InvoiceDetailView({
 
           {/* Notes & Terms */}
           {(invoice.notesToClient || invoice.paymentTerms) && (
-            <div className="border-t border-outline-variant/40 pt-4 text-xs space-y-2 text-on-surface-variant">
+            <div className="border-t border-outline-variant/40 pt-4 text-xs space-y-3 text-on-surface-variant">
               {invoice.notesToClient && (
-                <div>
-                  <span className="font-semibold text-on-surface">Notes: </span>
-                  <span>{invoice.notesToClient}</span>
+                <div className="p-3 rounded-lg bg-[#F7F9F6] dark:bg-[#161D18] border-l-2 border-[#4C6452] dark:border-[#829B87]">
+                  <span className="font-semibold text-on-surface block mb-1">Notes</span>
+                  <p className="whitespace-pre-wrap">{invoice.notesToClient}</p>
                 </div>
               )}
               {invoice.paymentTerms && (
-                <div>
-                  <span className="font-semibold text-on-surface">Payment Terms: </span>
-                  <span>{invoice.paymentTerms}</span>
+                <div className="p-3 rounded-lg bg-[#F7F9F6] dark:bg-[#161D18] border-l-2 border-[#4C6452] dark:border-[#829B87]">
+                  <span className="font-semibold text-on-surface block mb-1">Payment Terms</span>
+                  <p className="whitespace-pre-wrap">{invoice.paymentTerms}</p>
                 </div>
               )}
             </div>
