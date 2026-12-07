@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getGmailStatus, disconnectGmail } from '@/lib/gmail/oauth';
 import { sendEmailService } from '@/server/services/email.service';
+import { extractHideItemPrices } from '@/lib/sales/hide-item-prices';
 import { renderPdfToBuffer } from '@/lib/pdf/generator';
 import { QuotationPdf } from '@/lib/pdf/templates/quotation-pdf';
 import { InvoicePdf } from '@/lib/pdf/templates/invoice-pdf';
@@ -140,6 +141,7 @@ export async function sendDocumentEmailAction(params: {
   subject: string;
   messageText?: string;
   idempotencyKey: string;
+  hideItemPrices?: boolean;
 }): Promise<ActionResult<EmailSendResult>> {
   try {
     const user = await getAuthenticatedUser();
@@ -246,6 +248,7 @@ export async function sendDocumentEmailAction(params: {
         totalPaise: q.total_paise,
         notesToClient: q.notes_to_client,
         terms: q.terms,
+        hideItemPrices: params.hideItemPrices ?? extractHideItemPrices(q),
       };
 
       pdfBuffer = await renderPdfToBuffer(React.createElement(QuotationPdf, { data: qData }));
@@ -309,6 +312,7 @@ export async function sendDocumentEmailAction(params: {
         balancePaise: Math.max(0, inv.total_paise - (inv.paid_paise || 0)),
         notesToClient: inv.notes_to_client,
         terms: inv.terms,
+        hideItemPrices: params.hideItemPrices ?? extractHideItemPrices(inv),
       };
 
       pdfBuffer = await renderPdfToBuffer(React.createElement(InvoicePdf, { data: invData }));

@@ -1015,6 +1015,7 @@ export interface Database {
           notes_to_client: string | null;
           internal_notes: string | null;
           terms: string | null;
+          hide_item_prices?: boolean;
           pdf_path: string | null;
           events: Json | null;
           pdf_generated_at: string | null;
@@ -1057,6 +1058,7 @@ export interface Database {
           notes_to_client?: string | null;
           internal_notes?: string | null;
           terms?: string | null;
+          hide_item_prices?: boolean;
           pdf_path?: string | null;
           events?: Json | null;
           pdf_generated_at?: string | null;
@@ -1098,6 +1100,7 @@ export interface Database {
           notes_to_client?: string | null;
           internal_notes?: string | null;
           terms?: string | null;
+          hide_item_prices?: boolean;
           pdf_path?: string | null;
           events?: Json | null;
           pdf_generated_at?: string | null;
@@ -1795,6 +1798,7 @@ export interface Database {
           internal_notes: string | null;
           terms: string | null;
           payment_terms: string | null;
+          hide_item_prices?: boolean;
           pdf_path: string | null;
           pdf_generated_at: string | null;
           sent_at: string | null;
@@ -1831,6 +1835,7 @@ export interface Database {
           internal_notes?: string | null;
           terms?: string | null;
           payment_terms?: string | null;
+          hide_item_prices?: boolean;
           pdf_path?: string | null;
           pdf_generated_at?: string | null;
           sent_at?: string | null;
@@ -1867,6 +1872,7 @@ export interface Database {
           internal_notes?: string | null;
           terms?: string | null;
           payment_terms?: string | null;
+          hide_item_prices?: boolean;
           pdf_path?: string | null;
           pdf_generated_at?: string | null;
           sent_at?: string | null;
@@ -2461,6 +2467,7 @@ export interface Database {
           notes_to_client: string | null;
           internal_notes: string | null;
           terms: string | null;
+          hide_item_prices?: boolean;
           pdf_path: string | null;
           events: Json | null;
           pdf_generated_at: string | null;
@@ -2579,6 +2586,7 @@ export interface Database {
           internal_notes: string | null;
           terms: string | null;
           payment_terms: string | null;
+          hide_item_prices?: boolean;
           pdf_path: string | null;
           pdf_generated_at: string | null;
           sent_at: string | null;

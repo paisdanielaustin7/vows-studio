@@ -23,6 +23,7 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
     totalPaise,
     notesToClient,
     terms,
+    hideItemPrices = false,
     isDemo,
   } = data;
 
@@ -97,84 +98,104 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
         <View style={pdfStyles.table}>
           <View style={pdfStyles.tableHeader}>
             <Text style={pdfStyles.colIndex}>#</Text>
-            <Text style={pdfStyles.colDesc}>Description</Text>
-            <Text style={pdfStyles.colQty}>Qty</Text>
-            <Text style={pdfStyles.colRate}>Rate</Text>
-            <Text style={pdfStyles.colAmount}>Amount</Text>
+            <Text style={hideItemPrices ? pdfStyles.colDescNoPrice : pdfStyles.colDesc}>
+              Description
+            </Text>
+            <Text style={hideItemPrices ? pdfStyles.colQtyNoPrice : pdfStyles.colQty}>
+              Qty
+            </Text>
+            {!hideItemPrices && (
+              <>
+                <Text style={pdfStyles.colRate}>Rate</Text>
+                <Text style={pdfStyles.colAmount}>Amount</Text>
+              </>
+            )}
           </View>
 
           {items.map((item, idx) => (
             <View key={idx} style={pdfStyles.tableRow}>
               <Text style={pdfStyles.colIndex}>{idx + 1}</Text>
-              <Text style={pdfStyles.colDesc}>{item.description}</Text>
-              <Text style={pdfStyles.colQty}>{item.quantity}</Text>
-              <Text style={pdfStyles.colRate}>
-                {formatINR(BigInt(item.unitPricePaise))}
+              <Text style={hideItemPrices ? pdfStyles.colDescNoPrice : pdfStyles.colDesc}>
+                {item.description}
               </Text>
-              <Text style={pdfStyles.colAmount}>
-                {formatINR(BigInt(item.lineTotalPaise))}
+              <Text style={hideItemPrices ? pdfStyles.colQtyNoPrice : pdfStyles.colQty}>
+                {item.quantity}
               </Text>
+              {!hideItemPrices && (
+                <>
+                  <Text style={pdfStyles.colRate}>
+                    {formatINR(BigInt(item.unitPricePaise))}
+                  </Text>
+                  <Text style={pdfStyles.colAmount}>
+                    {formatINR(BigInt(item.lineTotalPaise))}
+                  </Text>
+                </>
+              )}
             </View>
           ))}
         </View>
 
         {/* Totals Summary */}
         <View style={pdfStyles.summaryContainer}>
-          <View style={pdfStyles.summaryBox}>
-            <View style={pdfStyles.summaryRow}>
-              <Text style={pdfStyles.summaryLabel}>Subtotal</Text>
-              <Text style={pdfStyles.summaryValue}>
-                {formatINR(BigInt(subtotalPaise))}
-              </Text>
-            </View>
-
-            {discountPaise > 0 && (
-              <View style={pdfStyles.summaryRow}>
-                <Text style={pdfStyles.summaryLabel}>Special Discount</Text>
-                <Text style={pdfStyles.summaryValue}>
-                  - {formatINR(BigInt(discountPaise))}
-                </Text>
-              </View>
-            )}
-
-            {gstApplied && (
+          <View style={hideItemPrices ? [pdfStyles.summaryBox, { borderTopWidth: 0, paddingTop: 0 }] : pdfStyles.summaryBox}>
+            {!hideItemPrices && (
               <>
                 <View style={pdfStyles.summaryRow}>
-                  <Text style={pdfStyles.summaryLabel}>Taxable Base</Text>
+                  <Text style={pdfStyles.summaryLabel}>Subtotal</Text>
                   <Text style={pdfStyles.summaryValue}>
-                    {formatINR(BigInt(taxablePaise))}
+                    {formatINR(BigInt(subtotalPaise))}
                   </Text>
                 </View>
-                {cgstPaise > 0 && (
+
+                {discountPaise > 0 && (
                   <View style={pdfStyles.summaryRow}>
-                    <Text style={pdfStyles.summaryLabel}>CGST (9%)</Text>
+                    <Text style={pdfStyles.summaryLabel}>Special Discount</Text>
                     <Text style={pdfStyles.summaryValue}>
-                      {formatINR(BigInt(cgstPaise))}
+                      - {formatINR(BigInt(discountPaise))}
                     </Text>
                   </View>
                 )}
-                {sgstPaise > 0 && (
-                  <View style={pdfStyles.summaryRow}>
-                    <Text style={pdfStyles.summaryLabel}>SGST (9%)</Text>
-                    <Text style={pdfStyles.summaryValue}>
-                      {formatINR(BigInt(sgstPaise))}
-                    </Text>
-                  </View>
+
+                {gstApplied && (
+                  <>
+                    <View style={pdfStyles.summaryRow}>
+                      <Text style={pdfStyles.summaryLabel}>Taxable Base</Text>
+                      <Text style={pdfStyles.summaryValue}>
+                        {formatINR(BigInt(taxablePaise))}
+                      </Text>
+                    </View>
+                    {cgstPaise > 0 && (
+                      <View style={pdfStyles.summaryRow}>
+                        <Text style={pdfStyles.summaryLabel}>CGST (9%)</Text>
+                        <Text style={pdfStyles.summaryValue}>
+                          {formatINR(BigInt(cgstPaise))}
+                        </Text>
+                      </View>
+                    )}
+                    {sgstPaise > 0 && (
+                      <View style={pdfStyles.summaryRow}>
+                        <Text style={pdfStyles.summaryLabel}>SGST (9%)</Text>
+                        <Text style={pdfStyles.summaryValue}>
+                          {formatINR(BigInt(sgstPaise))}
+                        </Text>
+                      </View>
+                    )}
+                    {igstPaise > 0 && (
+                      <View style={pdfStyles.summaryRow}>
+                        <Text style={pdfStyles.summaryLabel}>IGST (18%)</Text>
+                        <Text style={pdfStyles.summaryValue}>
+                          {formatINR(BigInt(igstPaise))}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={pdfStyles.summaryRow}>
+                      <Text style={pdfStyles.summaryLabel}>Total GST</Text>
+                      <Text style={pdfStyles.summaryValue}>
+                        {formatINR(BigInt(totalTaxPaise))}
+                      </Text>
+                    </View>
+                  </>
                 )}
-                {igstPaise > 0 && (
-                  <View style={pdfStyles.summaryRow}>
-                    <Text style={pdfStyles.summaryLabel}>IGST (18%)</Text>
-                    <Text style={pdfStyles.summaryValue}>
-                      {formatINR(BigInt(igstPaise))}
-                    </Text>
-                  </View>
-                )}
-                <View style={pdfStyles.summaryRow}>
-                  <Text style={pdfStyles.summaryLabel}>Total GST</Text>
-                  <Text style={pdfStyles.summaryValue}>
-                    {formatINR(BigInt(totalTaxPaise))}
-                  </Text>
-                </View>
               </>
             )}
 
@@ -184,6 +205,11 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
                 {formatINR(BigInt(totalPaise))}
               </Text>
             </View>
+            {hideItemPrices && gstApplied && (
+              <Text style={[pdfStyles.textMuted, { textAlign: 'right', marginTop: 3 }]}>
+                Inclusive of applicable taxes
+              </Text>
+            )}
           </View>
         </View>
 

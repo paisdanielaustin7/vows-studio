@@ -45,6 +45,7 @@ export const invoiceSchema = z
     internalNotes: z.string().trim().optional().nullable(),
     terms: z.string().trim().optional().nullable(),
     paymentTerms: z.string().trim().optional().nullable(),
+    hideItemPrices: z.boolean().optional().default(false),
     discountType: z.enum(['percent', 'fixed']).optional().nullable(),
     discountValue: z.number().min(0).optional().nullable(),
     cgstRateBps: z.number().int().min(0).default(0),

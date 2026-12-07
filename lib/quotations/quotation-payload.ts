@@ -82,6 +82,9 @@ export function formatQuotationRpcPayload(
 
     terms: input.terms || null,
 
+    hide_item_prices: input.hideItemPrices ?? false,
+    hideItemPrices: input.hideItemPrices ?? false,
+
     items: recalculated.items.map((it: any, idx: number) => ({
       service_id: it.serviceId || null,
       serviceId: it.serviceId || null,

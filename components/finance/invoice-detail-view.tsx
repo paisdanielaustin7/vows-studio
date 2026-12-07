@@ -8,6 +8,7 @@ import { Invoice, InvoiceItem } from '@/types/finance';
 import { formatINR, toPaise } from '@/lib/money';
 import {
   updateInvoiceStatusAction,
+  updateInvoiceHideItemPricesAction,
   cancelInvoiceAction,
   issueCreditNoteAction,
 } from '@/server/actions/finance.actions';
@@ -16,6 +17,7 @@ import { SendDocumentDialog } from '@/components/common/send-document-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface InvoiceDetailViewProps {
   invoice: Invoice;
@@ -65,8 +67,26 @@ export function InvoiceDetailView({
   );
   const [isSubmittingCredit, setIsSubmittingCredit] = useState(false);
   const [creditError, setCreditError] = useState<string | null>(null);
+  const [hideItemPrices, setHideItemPrices] = useState<boolean>(
+    Boolean(invoice.hideItemPrices)
+  );
+  const [isTogglingHidePrices, setIsTogglingHidePrices] = useState(false);
 
   const isOverdue = invoice.displayStatus === 'overdue';
+
+  const handleToggleHideItemPrices = async () => {
+    const nextValue = !hideItemPrices;
+    setHideItemPrices(nextValue);
+    setIsTogglingHidePrices(true);
+    const res = await updateInvoiceHideItemPricesAction(invoice.id, nextValue);
+    setIsTogglingHidePrices(false);
+    if (res.error) {
+      setHideItemPrices(!nextValue);
+      alert(res.error.message);
+    } else {
+      router.refresh();
+    }
+  };
 
   const handleSendInvoice = async () => {
     if (!confirm('Mark invoice as SENT to client?')) return;
@@ -180,7 +200,9 @@ export function InvoiceDetailView({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => window.open(`/api/pdf/invoice/${invoice.id}`, '_blank')}
+            onClick={() =>
+              window.open(`/api/pdf/invoice/${invoice.id}?hideItemPrices=${hideItemPrices}`, '_blank')
+            }
           >
             Download PDF
           </Button>
@@ -323,80 +345,120 @@ export function InvoiceDetailView({
           </div>
 
           {/* Line Items Table */}
-          <div className="overflow-x-auto rounded-lg border border-[#D8E6DA] dark:border-[#2B3D2F]">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] text-[#35473A] dark:text-[#A8C2AE] uppercase tracking-wider font-semibold text-[11px]">
-                  <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">Service &amp; Deliverable</th>
-                  <th className="py-2.5 px-3 text-center">Qty</th>
-                  <th className="py-2.5 px-3 text-right">Unit Rate</th>
-                  <th className="py-2.5 px-3 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/20 text-on-surface">
-                {items.map((it, idx) => (
-                  <tr key={it.id || idx}>
-                    <td className="py-3 px-3 text-outline font-mono">{idx + 1}</td>
-                    <td className="py-3 px-3 font-medium text-on-surface">{it.description}</td>
-                    <td className="py-3 px-3 text-center text-on-surface-variant">{it.quantity}</td>
-                    <td className="py-3 px-3 text-right text-on-surface-variant">
-                      {formatINR(BigInt(it.unitPricePaise))}
-                    </td>
-                    <td className="py-3 px-3 text-right font-semibold text-on-surface">
-                      {formatINR(BigInt(it.lineTotalPaise))}
-                    </td>
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#35473A] dark:text-[#A8C2AE] uppercase tracking-wider">
+                Services &amp; Deliverables ({items.length})
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hideItemPrices}
+                disabled={isTogglingHidePrices}
+                onClick={handleToggleHideItemPrices}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                  hideItemPrices
+                    ? 'bg-[#4C6452] text-white border-[#4C6452]'
+                    : 'bg-surface-container-lowest text-[#35473A] dark:text-[#A8C2AE] border-[#D8E6DA] dark:border-[#2B3D2F] hover:bg-surface-container'
+                }`}
+              >
+                {hideItemPrices ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{hideItemPrices ? 'Item Prices Hidden (Total Only)' : 'Hide Item Prices'}</span>
+              </button>
+            </div>
+
+            <div className="overflow-x-auto rounded-lg border border-[#D8E6DA] dark:border-[#2B3D2F]">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] text-[#35473A] dark:text-[#A8C2AE] uppercase tracking-wider font-semibold text-[11px]">
+                    <th className="py-2.5 px-3">#</th>
+                    <th className="py-2.5 px-3">Service &amp; Deliverable</th>
+                    <th className="py-2.5 px-3 text-center">Qty</th>
+                    {!hideItemPrices && (
+                      <>
+                        <th className="py-2.5 px-3 text-right">Unit Rate</th>
+                        <th className="py-2.5 px-3 text-right">Amount</th>
+                      </>
+                    )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/20 text-on-surface">
+                  {items.map((it, idx) => (
+                    <tr key={it.id || idx}>
+                      <td className="py-3 px-3 text-outline font-mono">{idx + 1}</td>
+                      <td className="py-3 px-3 font-medium text-on-surface">{it.description}</td>
+                      <td className="py-3 px-3 text-center text-on-surface-variant">{it.quantity}</td>
+                      {!hideItemPrices && (
+                        <>
+                          <td className="py-3 px-3 text-right text-on-surface-variant">
+                            {formatINR(BigInt(it.unitPricePaise))}
+                          </td>
+                          <td className="py-3 px-3 text-right font-semibold text-on-surface">
+                            {formatINR(BigInt(it.lineTotalPaise))}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Calculations Breakdown */}
           <div className="border-t border-outline-variant/40 pt-4 flex justify-end">
             <div className="w-72 space-y-2 text-xs">
-              <div className="flex justify-between text-on-surface-variant">
-                <span>Subtotal</span>
-                <span className="font-medium text-on-surface">
-                  {formatINR(BigInt(invoice.subtotalPaise))}
-                </span>
-              </div>
-              {invoice.discountPaise > 0 && (
-                <div className="flex justify-between text-on-surface-variant">
-                  <span>Discount</span>
-                  <span className="font-medium text-error">
-                    -{formatINR(BigInt(invoice.discountPaise))}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between text-on-surface-variant">
-                <span>Taxable Amount</span>
-                <span className="font-medium text-on-surface">
-                  {formatINR(BigInt(invoice.taxableAmountPaise))}
-                </span>
-              </div>
-              {invoice.cgstPaise > 0 && (
-                <div className="flex justify-between text-outline">
-                  <span>CGST (9%)</span>
-                  <span>{formatINR(BigInt(invoice.cgstPaise))}</span>
-                </div>
-              )}
-              {invoice.sgstPaise > 0 && (
-                <div className="flex justify-between text-outline">
-                  <span>SGST (9%)</span>
-                  <span>{formatINR(BigInt(invoice.sgstPaise))}</span>
-                </div>
-              )}
-              {invoice.igstPaise > 0 && (
-                <div className="flex justify-between text-outline">
-                  <span>IGST (18%)</span>
-                  <span>{formatINR(BigInt(invoice.igstPaise))}</span>
-                </div>
+              {!hideItemPrices && (
+                <>
+                  <div className="flex justify-between text-on-surface-variant">
+                    <span>Subtotal</span>
+                    <span className="font-medium text-on-surface">
+                      {formatINR(BigInt(invoice.subtotalPaise))}
+                    </span>
+                  </div>
+                  {invoice.discountPaise > 0 && (
+                    <div className="flex justify-between text-on-surface-variant">
+                      <span>Discount</span>
+                      <span className="font-medium text-error">
+                        -{formatINR(BigInt(invoice.discountPaise))}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-on-surface-variant">
+                    <span>Taxable Amount</span>
+                    <span className="font-medium text-on-surface">
+                      {formatINR(BigInt(invoice.taxableAmountPaise))}
+                    </span>
+                  </div>
+                  {invoice.cgstPaise > 0 && (
+                    <div className="flex justify-between text-outline">
+                      <span>CGST (9%)</span>
+                      <span>{formatINR(BigInt(invoice.cgstPaise))}</span>
+                    </div>
+                  )}
+                  {invoice.sgstPaise > 0 && (
+                    <div className="flex justify-between text-outline">
+                      <span>SGST (9%)</span>
+                      <span>{formatINR(BigInt(invoice.sgstPaise))}</span>
+                    </div>
+                  )}
+                  {invoice.igstPaise > 0 && (
+                    <div className="flex justify-between text-outline">
+                      <span>IGST (18%)</span>
+                      <span>{formatINR(BigInt(invoice.igstPaise))}</span>
+                    </div>
+                  )}
+                </>
               )}
               <div className="flex justify-between text-sm font-bold text-[#26382B] dark:text-[#E2EDE5] pt-2 border-t border-[#D8E6DA] dark:border-[#2B3D2F] bg-[#F0F4F1]/60 dark:bg-[#1E2920]/40 p-2 rounded">
                 <span>Invoice Total</span>
                 <span>{formatINR(BigInt(invoice.totalPaise))}</span>
               </div>
+              {hideItemPrices && invoice.totalTaxPaise > 0 && (
+                <p className="text-[11px] text-outline text-right">
+                  Inclusive of applicable taxes
+                </p>
+              )}
             </div>
           </div>
 
@@ -554,7 +616,8 @@ export function InvoiceDetailView({
         documentNumber={invoice.invoiceNumber}
         defaultRecipientEmail=""
         defaultSubject={`Tax Invoice ${invoice.invoiceNumber} from VOWS`}
-        pdfDownloadUrl={`/api/pdf/invoice/${invoice.id}`}
+        pdfDownloadUrl={`/api/pdf/invoice/${invoice.id}?hideItemPrices=${hideItemPrices}`}
+        hideItemPrices={hideItemPrices}
       />
 
       {/* Cancel Invoice Modal */}

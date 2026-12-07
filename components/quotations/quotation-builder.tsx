@@ -7,7 +7,7 @@ import { formatINR, applyDiscount, apportionDiscount, computeGst, fromRupees } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { createQuotationAction, updateQuotationStatusAction } from '@/server/actions/quotation.actions';
-import { AlertCircle, ArrowRight, Calculator, Save, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Calculator, Eye, EyeOff, Save, Trash2 } from 'lucide-react';
 
 interface QuotationBuilderProps {
   clients: Client[];
@@ -118,6 +118,7 @@ export function QuotationBuilder({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hideItemPrices, setHideItemPrices] = useState(false);
 
   // Active Client
   const selectedClient = useMemo(() => clients.find((c) => c.id === clientId), [clients, clientId]);
@@ -315,6 +316,7 @@ export function QuotationBuilder({
       notesToClient,
       internalNotes,
       terms,
+      hideItemPrices,
       items: financials.computedItems.map((ci) => ({
         serviceId: ci.serviceId || null,
         packageId: ci.packageId || null,
@@ -470,9 +472,26 @@ export function QuotationBuilder({
 
           {/* Line Items Table */}
           <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm border border-outline-variant/40 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-on-surface">Deliverables & Line Items</h2>
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-on-surface">Deliverables & Line Items</h2>
+                <p className="text-xs text-outline">Enter item values internally; optionally hide individual item prices for client view.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hideItemPrices}
+                  onClick={() => setHideItemPrices((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium border transition-colors ${
+                    hideItemPrices
+                      ? 'bg-[#4C6452] text-white border-[#4C6452]'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant/50 hover:bg-surface-container'
+                  }`}
+                >
+                  {hideItemPrices ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{hideItemPrices ? 'Item Prices Hidden (Total Only)' : 'Hide Item Prices'}</span>
+                </button>
                 {packages.length > 0 && (
                   <select
                     className="h-8 px-2 text-xs rounded border border-outline-variant/50 bg-surface-container-low"
@@ -520,6 +539,15 @@ export function QuotationBuilder({
                 </Button>
               </div>
             </div>
+
+            {hideItemPrices && (
+              <div className="p-2.5 rounded-lg bg-[#F0F4F1] dark:bg-[#1E2920]/60 border border-[#D2DFD4] dark:border-[#2B3D2F] text-xs text-[#35473A] dark:text-[#A8C2AE] flex items-center gap-2">
+                <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Individual item prices are hidden from the client view &amp; PDF — only deliverables, quantities, and the Grand Total will be shown.
+                </span>
+              </div>
+            )}
 
             <div className="space-y-3">
               {items.map((item, index) => {

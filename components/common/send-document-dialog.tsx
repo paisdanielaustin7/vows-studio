@@ -15,6 +15,7 @@ interface SendDocumentDialogProps {
   defaultRecipientEmail: string;
   defaultSubject: string;
   pdfDownloadUrl: string;
+  hideItemPrices?: boolean;
 }
 
 export function SendDocumentDialog({
@@ -26,6 +27,7 @@ export function SendDocumentDialog({
   defaultRecipientEmail,
   defaultSubject,
   pdfDownloadUrl,
+  hideItemPrices,
 }: SendDocumentDialogProps) {
   const router = useRouter();
   const [recipientEmail, setRecipientEmail] = useState(defaultRecipientEmail);
@@ -58,6 +60,7 @@ export function SendDocumentDialog({
       subject: subject.trim(),
       messageText: message.trim() || undefined,
       idempotencyKey,
+      ...(typeof hideItemPrices === 'boolean' ? { hideItemPrices } : {}),
     });
 
     setIsSending(false);

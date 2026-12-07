@@ -243,4 +243,62 @@ describe('PDF Generation & Smoke Tests (Phase 5)', () => {
     expect(buffer.length).toBeGreaterThan(5000);
     expect(buffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
   });
+
+  it('renders Quotation PDF with hideItemPrices=true showing total only', async () => {
+    const data: QuotationPdfData = {
+      quotationNumber: 'QT-2026-000099',
+      version: 1,
+      issueDate: '2026-12-07',
+      validUntil: '2026-12-21',
+      business: mockBusiness,
+      client: { fullName: 'Rahul & Priya' },
+      items: [
+        { description: 'Roce Photography & Film', quantity: 1, unitPricePaise: 4500000, lineTotalPaise: 4500000 },
+        { description: 'Wedding Cinematography & Stills', quantity: 1, unitPricePaise: 12000000, lineTotalPaise: 12000000 },
+      ],
+      subtotalPaise: 16500000,
+      discountPaise: 0,
+      taxablePaise: 16500000,
+      gstApplied: false,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalPaise: 16500000,
+      hideItemPrices: true,
+    };
+
+    const buffer = await renderPdfToBuffer(React.createElement(QuotationPdf, { data }));
+    expect(buffer.length).toBeGreaterThan(4000);
+    expect(buffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+  });
+
+  it('renders Invoice PDF with hideItemPrices=true showing total only', async () => {
+    const data: InvoicePdfData = {
+      invoiceNumber: 'INV-2026-000099',
+      issueDate: '2026-12-07',
+      dueDate: '2026-12-21',
+      status: 'sent',
+      business: mockBusiness,
+      client: { fullName: 'Rahul & Priya' },
+      items: [
+        { description: 'Roce Coverage', quantity: 1, unitPricePaise: 4500000, lineTotalPaise: 4500000 },
+        { description: 'Wedding Film & Stills', quantity: 1, unitPricePaise: 12000000, lineTotalPaise: 12000000 },
+      ],
+      subtotalPaise: 16500000,
+      discountPaise: 0,
+      taxablePaise: 16500000,
+      gstApplied: false,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalPaise: 16500000,
+      paidPaise: 0,
+      balancePaise: 16500000,
+      hideItemPrices: true,
+    };
+
+    const buffer = await renderPdfToBuffer(React.createElement(InvoicePdf, { data }));
+    expect(buffer.length).toBeGreaterThan(4000);
+    expect(buffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+  });
 });

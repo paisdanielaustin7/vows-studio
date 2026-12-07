@@ -54,6 +54,7 @@ export interface QuotationPdfData {
   totalPaise: number;
   notesToClient?: string | null;
   terms?: string | null;
+  hideItemPrices?: boolean;
   isDemo?: boolean;
 }
 
@@ -80,6 +81,7 @@ export interface InvoicePdfData {
   balancePaise: number;
   notesToClient?: string | null;
   terms?: string | null;
+  hideItemPrices?: boolean;
   isDemo?: boolean;
 }
 

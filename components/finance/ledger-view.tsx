@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { LedgerEntry, ProfitAndLossReport, PaymentMethod } from '@/types/finance';
 import { formatINR, toPaise } from '@/lib/money';
 import {
+  LEDGER_PRESET_OPTIONS,
+  getLedgerDateRange,
+  LedgerPresetKey,
+} from '@/lib/finance/ledger-presets';
+import {
   exportLedgerCsvAction,
   createManualIncomeAction,
 } from '@/server/actions/finance.actions';
@@ -35,6 +40,11 @@ export function LedgerView({
   }, [initialEntries, initialReport]);
   const [startDate, setStartDate] = useState(initStartDate);
   const [endDate, setEndDate] = useState(initEndDate);
+
+  useEffect(() => {
+    setStartDate(initStartDate);
+    setEndDate(initEndDate);
+  }, [initStartDate, initEndDate]);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
 
@@ -63,6 +73,13 @@ export function LedgerView({
 
   const handleDateRangeApply = () => {
     router.push(`/crm/ledger?startDate=${startDate}&endDate=${endDate}`);
+  };
+
+  const handleApplyPreset = (preset: LedgerPresetKey) => {
+    const range = getLedgerDateRange(preset);
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
+    router.push(`/crm/ledger?startDate=${range.startDate}&endDate=${range.endDate}`);
   };
 
   const handleExportCsv = async () => {
@@ -166,34 +183,26 @@ export function LedgerView({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 text-xs">
-          <button
-            onClick={() => {
-              const now = new Date();
-              const firstDay = new Date(now.getFullYear(), now.getMonth(), 1)
-                .toISOString()
-                .slice(0, 10);
-              const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-                .toISOString()
-                .slice(0, 10);
-              setStartDate(firstDay);
-              setEndDate(lastDay);
-            }}
-            className="px-2.5 py-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant"
-          >
-            This Month
-          </button>
-          <button
-            onClick={() => {
-              const now = new Date();
-              const year = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-              setStartDate(`${year}-04-01`);
-              setEndDate(`${year + 1}-03-31`);
-            }}
-            className="px-2.5 py-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant"
-          >
-            This FY
-          </button>
+        <div className="flex items-center gap-1.5 flex-wrap text-xs">
+          {LEDGER_PRESET_OPTIONS.map((preset) => {
+            const range = getLedgerDateRange(preset.key);
+            const isActive =
+              startDate === range.startDate && endDate === range.endDate;
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                onClick={() => handleApplyPreset(preset.key)}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#4C6452] text-white shadow-xs'
+                    : 'hover:bg-surface-container-high text-on-surface-variant'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

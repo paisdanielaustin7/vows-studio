@@ -272,6 +272,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Set<Permission>> = {
     'quotations:view',
     'quotations:create',
     'quotations:update',
+    'quotations:delete',
     'quotations:send',
     'quotations:approve',
     'quotation_templates:manage',

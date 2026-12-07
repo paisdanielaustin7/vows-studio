@@ -50,6 +50,7 @@ export interface Invoice {
   internalNotes?: string | null;
   terms?: string | null;
   paymentTerms?: string | null;
+  hideItemPrices?: boolean;
   pdfPath?: string | null;
   pdfGeneratedAt?: string | null;
   sentAt?: string | null;

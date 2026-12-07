@@ -330,6 +330,7 @@ export const quotationSchema = z.object({
   notesToClient: z.string().trim().optional().nullable(),
   internalNotes: z.string().trim().optional().nullable(),
   terms: z.string().trim().optional().nullable(),
+  hideItemPrices: z.boolean().optional().default(false),
   items: z.array(quotationItemSchema).min(1, 'Quotation must have at least one line item'),
 });
 

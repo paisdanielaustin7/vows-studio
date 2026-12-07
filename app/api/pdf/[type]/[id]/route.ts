@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { getAuthenticatedUser, requirePermission } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/ratelimit';
+import { extractHideItemPrices } from '@/lib/sales/hide-item-prices';
 import { renderPdfToBuffer } from '@/lib/pdf/generator';
 import { QuotationPdf } from '@/lib/pdf/templates/quotation-pdf';
 import { InvoicePdf } from '@/lib/pdf/templates/invoice-pdf';
@@ -42,6 +43,13 @@ export async function GET(
     }
 
     const { type, id } = await props.params;
+    const hideParam = _request.nextUrl.searchParams.get('hideItemPrices');
+    const hideItemPricesOverride: boolean | undefined =
+      hideParam === 'true' || hideParam === '1'
+        ? true
+        : hideParam === 'false' || hideParam === '0'
+        ? false
+        : undefined;
 
     const supabase = await createClient();
 
@@ -152,6 +160,7 @@ export async function GET(
         totalPaise: q.total_paise,
         notesToClient: q.notes_to_client,
         terms: q.terms,
+        hideItemPrices: hideItemPricesOverride ?? extractHideItemPrices(q),
         isDemo,
       };
 
@@ -225,6 +234,7 @@ export async function GET(
         balancePaise: Math.max(0, inv.total_paise - (inv.paid_paise || 0)),
         notesToClient: inv.notes_to_client,
         terms: inv.terms,
+        hideItemPrices: hideItemPricesOverride ?? extractHideItemPrices(inv),
         isDemo,
       };
 

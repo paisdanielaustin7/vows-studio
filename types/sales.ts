@@ -328,6 +328,7 @@ export interface Quotation {
   notesToClient?: string | null;
   internalNotes?: string | null;
   terms?: string | null;
+  hideItemPrices?: boolean;
   pdfPath?: string | null;
   pdfGeneratedAt?: string | null;
   sentAt?: string | null;

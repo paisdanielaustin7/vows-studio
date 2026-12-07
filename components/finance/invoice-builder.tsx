@@ -8,6 +8,7 @@ import { formatINR, toPaise, percentOf } from '@/lib/money';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BusinessSettings } from '@/types/sales';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface BookingOption {
   id: string;
@@ -80,6 +81,7 @@ export function InvoiceBuilder({ bookings, settings }: InvoiceBuilderProps) {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hideItemPrices, setHideItemPrices] = useState(false);
 
   // When booking changes, prefill lines
   const handleBookingChange = (bookingId: string) => {
@@ -179,6 +181,7 @@ export function InvoiceBuilder({ bookings, settings }: InvoiceBuilderProps) {
       internalNotes: null,
       terms: null,
       paymentTerms: paymentTerms || null,
+      hideItemPrices,
       discountType: discountType === 'none' ? null : discountType,
       discountValue: discountType === 'none' ? null : discountValue,
       cgstRateBps: gstType === 'cgst_sgst' ? 900 : 0,
@@ -289,17 +292,42 @@ export function InvoiceBuilder({ bookings, settings }: InvoiceBuilderProps) {
 
           {/* Line Items */}
           <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/40 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-on-surface">Billed Services &amp; Deliverables</h2>
                 <p className="text-xs text-on-surface-variant">
                   Itemised services, deliverables, or milestone payment calls.
                 </p>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={handleAddItem}>
-                + Add Item
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hideItemPrices}
+                  onClick={() => setHideItemPrices((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium border transition-colors ${
+                    hideItemPrices
+                      ? 'bg-[#4C6452] text-white border-[#4C6452]'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant/50 hover:bg-surface-container'
+                  }`}
+                >
+                  {hideItemPrices ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{hideItemPrices ? 'Item Prices Hidden (Total Only)' : 'Hide Item Prices'}</span>
+                </button>
+                <Button type="button" variant="outline" size="sm" onClick={handleAddItem}>
+                  + Add Item
+                </Button>
+              </div>
             </div>
+
+            {hideItemPrices && (
+              <div className="p-2.5 rounded-lg bg-[#F0F4F1] dark:bg-[#1E2920]/60 border border-[#D2DFD4] dark:border-[#2B3D2F] text-xs text-[#35473A] dark:text-[#A8C2AE] flex items-center gap-2">
+                <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Individual item prices will be hidden from the invoice client view &amp; PDF — only deliverables, quantities, and total will be shown.
+                </span>
+              </div>
+            )}
 
             <div className="space-y-3">
               {items.map((it, idx) => {

@@ -151,8 +151,15 @@ export const pdfStyles = StyleSheet.create({
   colDesc: {
     width: '54%',
   },
+  colDescNoPrice: {
+    width: '82%',
+  },
   colQty: {
     width: '10%',
+    textAlign: 'center',
+  },
+  colQtyNoPrice: {
+    width: '12%',
     textAlign: 'center',
   },
   colRate: {

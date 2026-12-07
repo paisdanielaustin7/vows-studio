@@ -244,3 +244,21 @@ The project maintains dual Git remotes:
      - Upgraded package card and item selects to format unit labels cleanly.
   4. **Database Enum Expansion Migration (`supabase/migrations/20261130000031_catalogue_enum_resilience.sql`):**
      - Added `ALTER TYPE service_unit ADD VALUE IF NOT EXISTS ...` and `ALTER TYPE service_category ADD VALUE IF NOT EXISTS ...` with `NOTIFY pgrst, 'reload schema';` for database-level enum expansion.
+
+---
+
+## 13. Quotation Deletion Resilience, Item-Price Hide Toggle & Studio Ledger Period Presets
+
+- **Deletable Rejected & Sent Quotations:**
+  - **Root Cause:** `app.quotation_immutability_guard()` in migration 007 blocked setting `deleted_at` on any non-draft row (`IF OLD.status <> 'draft'`), causing deletion of `sent` or `rejected` quotations to throw a Postgres trigger exception.
+  - **Fix Implemented:**
+    - Updated `supabase/migrations/20261207000032_quotation_delete_and_hide_prices.sql` so `app.quotation_immutability_guard()` permits soft-deletion of `draft`, `sent`, `rejected`, `expired`, and `superseded` quotations (and any quotation for Business Owner / System Admin).
+    - Updated `server/actions/quotation.actions.ts` (`deleteQuotationAction`) and `lib/constants/permissions.ts` (`manager` role granted `quotations:delete`) to allow deleting accidental `sent` / `rejected` rows cleanly, including automatic status-reset fallback resilience if an unmigrated database still runs the legacy trigger.
+    - Enabled the Delete action button directly on `draft`, `sent`, `rejected`, `expired`, and `superseded` quotations in `components/quotations/quotation-detail-view.tsx`.
+- **Hide Itemized Prices Toggle Across Quotations & Invoices:**
+  - Added `hideItemPrices` toggle controls (`Hide Item Prices` / `Item Prices Hidden (Total Only)`) to `QuotationBuilder`, `QuotationDetailView`, `InvoiceBuilder`, and `InvoiceDetailView`.
+  - Added persistence via `quotations.hide_item_prices` and `invoices.hide_item_prices` in migration 032 (plus schema-cache-resilient marker fallback in `lib/sales/hide-item-prices.ts` when operating ahead of migration).
+  - Updated `QuotationPdf`, `InvoicePdf`, `/api/pdf/[type]/[id]`, `SendDocumentDialog`, and `sendDocumentEmailAction` so toggling hides individual item Rate and Amount columns and displays only deliverables, quantities, and the overall Grand Total / Invoice Total across screen previews, downloaded PDFs, and emailed PDFs.
+- **Expanded Studio Ledger Date Filter Presets:**
+  - Added pure date calculation helper `lib/finance/ledger-presets.ts` using timezone-safe local calendar arithmetic (`formatLocalDateISO`).
+  - Expanded the filter bar in `components/finance/ledger-view.tsx` with all 8 quick period presets: **This Month**, **Last Month**, **Last 3 Months**, **Last 6 Months**, **This Year**, **Last Year**, **This FY**, and **Last FY**, with immediate router application and active-preset highlighting.

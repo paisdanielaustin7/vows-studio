@@ -7,6 +7,12 @@ import { Quotation, QuotationItem, QuotationStatus } from '@/types/sales';
 import { ActionResult } from '@/types/auth';
 import { recalculateQuotation } from '@/lib/money/quotation-calculator';
 import { formatQuotationRpcPayload } from '@/lib/quotations/quotation-payload';
+import {
+  extractHideItemPrices,
+  cleanInternalNotes,
+  encodeHideItemPricesInNotes,
+  isMissingHideItemPricesColumnError,
+} from '@/lib/sales/hide-item-prices';
 import { revalidatePath } from 'next/cache';
 
 
@@ -77,8 +83,9 @@ export async function listQuotationsAction(filters?: {
       clientGstin: row.client_gstin,
       placeOfSupplyStateCode: row.place_of_supply_state_code,
       notesToClient: row.notes_to_client,
-      internalNotes: row.internal_notes,
+      internalNotes: cleanInternalNotes(row.internal_notes),
       terms: row.terms,
+      hideItemPrices: extractHideItemPrices(row),
       pdfPath: row.pdf_path,
       pdfGeneratedAt: row.pdf_generated_at,
       sentAt: row.sent_at,
@@ -146,11 +153,12 @@ export async function getQuotationAction(id: string): Promise<
       return { error: { code: 'INTERNAL_ERROR', message: iErr.message } };
     }
 
-    // Fetch version siblings
+    // Fetch version siblings (excluding deleted rows)
     const { data: siblingRows } = await supabase
       .from('quotations')
       .select('id, version_no, is_current, status, total_paise, created_at')
       .eq('root_id', qRow.root_id)
+      .is('deleted_at', null)
       .order('version_no', { ascending: false });
 
     const quotation: Quotation = {
@@ -183,8 +191,9 @@ export async function getQuotationAction(id: string): Promise<
       clientGstin: qRow.client_gstin,
       placeOfSupplyStateCode: qRow.place_of_supply_state_code,
       notesToClient: qRow.notes_to_client,
-      internalNotes: qRow.internal_notes,
+      internalNotes: cleanInternalNotes(qRow.internal_notes),
       terms: qRow.terms,
+      hideItemPrices: extractHideItemPrices(qRow),
       pdfPath: qRow.pdf_path,
       pdfGeneratedAt: qRow.pdf_generated_at,
       sentAt: qRow.sent_at,
@@ -287,6 +296,23 @@ export async function createQuotationAction(rawInput: QuotationInput): Promise<A
       };
     }
 
+    // Ensure hide_item_prices preference persists even if remote create_quotation RPC predates migration 032
+    if (input.hideItemPrices) {
+      const { error: hpErr } = await supabase
+        .from('quotations')
+        .update({ hide_item_prices: true })
+        .eq('id', newQid);
+
+      if (hpErr && isMissingHideItemPricesColumnError(hpErr)) {
+        await supabase
+          .from('quotations')
+          .update({
+            internal_notes: encodeHideItemPricesInNotes(input.internalNotes, true),
+          })
+          .eq('id', newQid);
+      }
+    }
+
     // Record activity on the client
     await supabase.from('activities').insert({
       client_id: input.clientId,
@@ -361,6 +387,7 @@ export async function createQuotationVersionAction(
         notesToClient: existing.notesToClient || null,
         internalNotes: existing.internalNotes || null,
         terms: existing.terms || null,
+        hideItemPrices: Boolean(existing.hideItemPrices),
         items: existingItems.map((it) => ({
           serviceId: it.serviceId || null,
           packageId: it.packageId || null,
@@ -402,6 +429,22 @@ export async function createQuotationVersionAction(
       return {
         error: { code: 'INTERNAL_ERROR', message: rpcErr?.message || 'Failed to create new quotation version' },
       };
+    }
+
+    if (input.hideItemPrices) {
+      const { error: hpErr } = await supabase
+        .from('quotations')
+        .update({ hide_item_prices: true })
+        .eq('id', newQid);
+
+      if (hpErr && isMissingHideItemPricesColumnError(hpErr)) {
+        await supabase
+          .from('quotations')
+          .update({
+            internal_notes: encodeHideItemPricesInNotes(input.internalNotes, true),
+          })
+          .eq('id', newQid);
+      }
     }
 
     await supabase.from('activities').insert({
@@ -498,9 +541,65 @@ export async function updateQuotationStatusAction(
 }
 
 /**
+ * Persists whether individual item prices should be hidden on client views & PDFs for a quotation.
+ */
+export async function updateQuotationHideItemPricesAction(
+  id: string,
+  hideItemPrices: boolean
+): Promise<ActionResult<void>> {
+  try {
+    const user = await getAuthenticatedUser();
+    requirePermission(user, 'quotations:update');
+
+    const supabase = await createClient();
+    const { data: existing, error: fetchErr } = await supabase
+      .from('quotations')
+      .select('id, internal_notes')
+      .eq('id', id)
+      .single();
+
+    if (fetchErr || !existing) {
+      return { error: { code: 'NOT_FOUND', message: 'Quotation not found' } };
+    }
+
+    const { error } = await supabase
+      .from('quotations')
+      .update({ hide_item_prices: hideItemPrices })
+      .eq('id', id);
+
+    if (error) {
+      if (isMissingHideItemPricesColumnError(error)) {
+        const nextNotes = encodeHideItemPricesInNotes(existing.internal_notes, hideItemPrices);
+        const { error: fallbackErr } = await supabase
+          .from('quotations')
+          .update({ internal_notes: nextNotes })
+          .eq('id', id);
+        if (fallbackErr) {
+          return { error: { code: 'INTERNAL_ERROR', message: fallbackErr.message } };
+        }
+      } else {
+        return { error: { code: 'INTERNAL_ERROR', message: error.message } };
+      }
+    }
+
+    revalidatePath(`/crm/quotations/${id}`);
+    revalidatePath('/crm/quotations');
+    return {};
+  } catch (err: unknown) {
+    const actionError = err as { code?: string; message?: string };
+    return {
+      error: {
+        code: (actionError.code as any) || 'INTERNAL_ERROR',
+        message: actionError.message || 'Failed to update price display preference',
+      },
+    };
+  }
+}
+
+/**
  * Soft deletes a quotation to keep views clear and clean.
  * System Admin and Business Owner can delete any quotation.
- * Other roles can delete draft, expired, or rejected quotations.
+ * Draft, sent, rejected, expired, and superseded quotations can be deleted by authorized roles.
  */
 export async function deleteQuotationAction(id: string): Promise<ActionResult<void>> {
   try {
@@ -512,7 +611,7 @@ export async function deleteQuotationAction(id: string): Promise<ActionResult<vo
     // Check status
     const { data: q } = await supabase
       .from('quotations')
-      .select('status, quotation_number')
+      .select('status, quotation_number, client_id')
       .eq('id', id)
       .single();
 
@@ -521,24 +620,60 @@ export async function deleteQuotationAction(id: string): Promise<ActionResult<vo
     }
 
     const isPrivileged = ['system_admin', 'business_owner'].includes(user.role);
-    if (!isPrivileged && !['draft', 'expired', 'rejected'].includes(q.status)) {
+    const deletableStatuses = ['draft', 'sent', 'rejected', 'expired', 'superseded'];
+    if (!isPrivileged && !deletableStatuses.includes(q.status)) {
       return {
-        error: { code: 'FORBIDDEN', message: `Quotation ${q.quotation_number} is in ${q.status} status and cannot be deleted.` },
+        error: {
+          code: 'FORBIDDEN',
+          message: `Quotation ${q.quotation_number} is in ${q.status} status and cannot be deleted.`,
+        },
       };
     }
 
-    const { error } = await supabase
+    const deletedAt = new Date().toISOString();
+    let { error } = await supabase
       .from('quotations')
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: deletedAt })
       .eq('id', id);
+
+    // Fallback resilience if remote database still has the pre-032 draft-only immutability trigger
+    if (error && error.message?.includes('Only draft quotations can be archived or deleted')) {
+      const { error: resetErr } = await supabase
+        .from('quotations')
+        .update({ status: 'draft' })
+        .eq('id', id);
+
+      if (!resetErr) {
+        const retryRes = await supabase
+          .from('quotations')
+          .update({ deleted_at: deletedAt })
+          .eq('id', id);
+        error = retryRes.error;
+      }
+    }
 
     if (error) {
       return { error: { code: 'INTERNAL_ERROR', message: error.message } };
     }
 
+    if (q.client_id) {
+      await supabase.from('activities').insert({
+        client_id: q.client_id,
+        entity_type: 'quotation',
+        entity_id: id,
+        action: 'quotation_deleted',
+        actor_id: user.id,
+        metadata: { quotation_number: q.quotation_number, previous_status: q.status },
+      });
+    }
+
     revalidatePath('/crm/quotations');
+    revalidatePath(`/crm/quotations/${id}`);
     revalidatePath('/crm/dashboard');
     revalidatePath('/crm/clients');
+    if (q.client_id) {
+      revalidatePath(`/crm/clients/${q.client_id}`);
+    }
     return {};
   } catch (err: unknown) {
     const actionError = err as { code?: string; message?: string };

@@ -4,6 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { getAuthenticatedUser, requirePermission } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { sanitizeCsvCell } from '@/lib/utils/csv';
+import {
+  extractHideItemPrices,
+  cleanInternalNotes,
+  encodeHideItemPricesInNotes,
+  isMissingHideItemPricesColumnError,
+} from '@/lib/sales/hide-item-prices';
 import { ActionResult } from '@/types/auth';
 import {
   Invoice,
@@ -100,9 +106,10 @@ export async function listInvoicesAction(filters?: {
       creditedPaise: r.credited_paise,
       balancePaise: r.balance_paise,
       notesToClient: r.notes_to_client,
-      internalNotes: r.internal_notes,
+      internalNotes: cleanInternalNotes(r.internal_notes),
       terms: r.terms,
       paymentTerms: r.payment_terms,
+      hideItemPrices: extractHideItemPrices(r),
       pdfPath: r.pdf_path,
       pdfGeneratedAt: r.pdf_generated_at,
       sentAt: r.sent_at,
@@ -214,9 +221,10 @@ export async function getInvoiceAction(id: string): Promise<
       creditedPaise: invRow.credited_paise,
       balancePaise: invRow.balance_paise,
       notesToClient: invRow.notes_to_client,
-      internalNotes: invRow.internal_notes,
+      internalNotes: cleanInternalNotes(invRow.internal_notes),
       terms: invRow.terms,
       paymentTerms: invRow.payment_terms,
+      hideItemPrices: extractHideItemPrices(invRow),
       pdfPath: invRow.pdf_path,
       pdfGeneratedAt: invRow.pdf_generated_at,
       sentAt: invRow.sent_at,
@@ -328,38 +336,56 @@ export async function createInvoiceAction(rawInput: InvoiceInput): Promise<Actio
     }
 
     // Insert invoice
-    const { data: inv, error: invErr } = await supabase
+    const baseInsert = {
+      invoice_number: invNumber,
+      booking_id: input.bookingId,
+      client_id: input.clientId,
+      status: 'draft',
+      issue_date: input.issueDate,
+      due_date: input.dueDate,
+      subtotal_paise: Number(subtotalBigInt),
+      discount_type: input.discountType || null,
+      discount_value: input.discountValue || null,
+      discount_paise: Number(discountPaiseBigInt),
+      taxable_amount_paise: Number(taxableBigInt),
+      cgst_rate_bps: isInterState ? 0 : input.cgstRateBps,
+      cgst_paise: Number(gst.cgstPaise),
+      sgst_rate_bps: isInterState ? 0 : input.sgstRateBps,
+      sgst_paise: Number(gst.sgstPaise),
+      igst_rate_bps: isInterState ? input.igstRateBps : 0,
+      igst_paise: Number(gst.igstPaise),
+      total_tax_paise: Number(gst.totalTaxPaise),
+      total_paise: Number(totalPaiseBigInt),
+      paid_paise: 0,
+      credited_paise: 0,
+      notes_to_client: input.notesToClient || null,
+      internal_notes: input.internalNotes || null,
+      terms: input.terms || null,
+      payment_terms: input.paymentTerms || null,
+      created_by: user.id,
+    };
+
+    let { data: inv, error: invErr } = await supabase
       .from('invoices')
       .insert({
-        invoice_number: invNumber,
-        booking_id: input.bookingId,
-        client_id: input.clientId,
-        status: 'draft',
-        issue_date: input.issueDate,
-        due_date: input.dueDate,
-        subtotal_paise: Number(subtotalBigInt),
-        discount_type: input.discountType || null,
-        discount_value: input.discountValue || null,
-        discount_paise: Number(discountPaiseBigInt),
-        taxable_amount_paise: Number(taxableBigInt),
-        cgst_rate_bps: isInterState ? 0 : input.cgstRateBps,
-        cgst_paise: Number(gst.cgstPaise),
-        sgst_rate_bps: isInterState ? 0 : input.sgstRateBps,
-        sgst_paise: Number(gst.sgstPaise),
-        igst_rate_bps: isInterState ? input.igstRateBps : 0,
-        igst_paise: Number(gst.igstPaise),
-        total_tax_paise: Number(gst.totalTaxPaise),
-        total_paise: Number(totalPaiseBigInt),
-        paid_paise: 0,
-        credited_paise: 0,
-        notes_to_client: input.notesToClient || null,
-        internal_notes: input.internalNotes || null,
-        terms: input.terms || null,
-        payment_terms: input.paymentTerms || null,
-        created_by: user.id,
+        ...baseInsert,
+        hide_item_prices: Boolean(input.hideItemPrices),
       })
       .select('id')
       .single();
+
+    if (invErr && isMissingHideItemPricesColumnError(invErr)) {
+      const retry = await supabase
+        .from('invoices')
+        .insert({
+          ...baseInsert,
+          internal_notes: encodeHideItemPricesInNotes(input.internalNotes, Boolean(input.hideItemPrices)),
+        })
+        .select('id')
+        .single();
+      inv = retry.data;
+      invErr = retry.error;
+    }
 
     if (invErr || !inv) {
       return { error: { code: 'INTERNAL_ERROR', message: invErr?.message || 'Failed to insert invoice' } };
@@ -396,6 +422,62 @@ export async function createInvoiceAction(rawInput: InvoiceInput): Promise<Actio
       error: {
         code: (actionError.code as any) || 'INTERNAL_ERROR',
         message: actionError.message || 'Failed to create invoice',
+      },
+    };
+  }
+}
+
+/**
+ * Persists whether individual item prices should be hidden on client views & PDFs for an invoice.
+ */
+export async function updateInvoiceHideItemPricesAction(
+  id: string,
+  hideItemPrices: boolean
+): Promise<ActionResult<void>> {
+  try {
+    const user = await getAuthenticatedUser();
+    requirePermission(user, 'invoices:update');
+
+    const supabase = await createClient();
+    const { data: existing, error: fetchErr } = await supabase
+      .from('invoices')
+      .select('id, internal_notes')
+      .eq('id', id)
+      .single();
+
+    if (fetchErr || !existing) {
+      return { error: { code: 'NOT_FOUND', message: 'Invoice not found' } };
+    }
+
+    const { error } = await supabase
+      .from('invoices')
+      .update({ hide_item_prices: hideItemPrices, updated_at: new Date().toISOString() })
+      .eq('id', id);
+
+    if (error) {
+      if (isMissingHideItemPricesColumnError(error)) {
+        const nextNotes = encodeHideItemPricesInNotes(existing.internal_notes, hideItemPrices);
+        const { error: fallbackErr } = await supabase
+          .from('invoices')
+          .update({ internal_notes: nextNotes, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (fallbackErr) {
+          return { error: { code: 'INTERNAL_ERROR', message: fallbackErr.message } };
+        }
+      } else {
+        return { error: { code: 'INTERNAL_ERROR', message: error.message } };
+      }
+    }
+
+    revalidatePath(`/crm/invoices/${id}`);
+    revalidatePath('/crm/invoices');
+    return {};
+  } catch (err: unknown) {
+    const actionError = err as { code?: string; message?: string };
+    return {
+      error: {
+        code: (actionError.code as any) || 'INTERNAL_ERROR',
+        message: actionError.message || 'Failed to update price display preference',
       },
     };
   }

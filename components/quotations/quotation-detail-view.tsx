@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import {
   updateQuotationStatusAction,
   createQuotationVersionAction,
-  deleteDraftQuotationAction,
+  deleteQuotationAction,
+  updateQuotationHideItemPricesAction,
 } from '@/server/actions/quotation.actions';
 import { SendDocumentDialog } from '@/components/common/send-document-dialog';
 import {
@@ -20,9 +21,12 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   History,
   Mail,
   Send,
+  Trash2,
   X,
 } from 'lucide-react';
 
@@ -50,6 +54,25 @@ export function QuotationDetailView({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSendEmailOpen, setIsSendEmailOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hideItemPrices, setHideItemPrices] = useState<boolean>(
+    Boolean(initialQuotation.hideItemPrices)
+  );
+  const [isTogglingHidePrices, setIsTogglingHidePrices] = useState(false);
+
+  const handleToggleHideItemPrices = async () => {
+    const nextValue = !hideItemPrices;
+    setHideItemPrices(nextValue);
+    setIsTogglingHidePrices(true);
+    setErrorMsg(null);
+    const res = await updateQuotationHideItemPricesAction(quotation.id, nextValue);
+    setIsTogglingHidePrices(false);
+    if (res.error) {
+      setHideItemPrices(!nextValue);
+      setErrorMsg(res.error.message);
+    } else {
+      router.refresh();
+    }
+  };
 
   const effectiveStatus = quotation.derivedStatus || quotation.status;
 
@@ -86,10 +109,10 @@ export function QuotationDetailView({
     }
   };
 
-  const handleDeleteDraft = async () => {
-    if (!confirm('Are you sure you want to delete this draft? This cannot be undone.')) return;
+  const handleDelete = async () => {
+    if (!confirm(`Are you sure you want to delete quotation ${quotation.quotationNumber}? This cannot be undone.`)) return;
     setIsProcessing(true);
-    const res = await deleteDraftQuotationAction(quotation.id);
+    const res = await deleteQuotationAction(quotation.id);
     setIsProcessing(false);
     if (res.error) {
       setErrorMsg(res.error.message);
@@ -142,25 +165,27 @@ export function QuotationDetailView({
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {['draft', 'sent', 'rejected', 'expired', 'superseded'].includes(effectiveStatus) && (
+            <Button
+              variant="outline"
+              disabled={isProcessing}
+              onClick={handleDelete}
+              className="text-error border-error/30 hover:bg-error/10 flex items-center gap-1.5"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </Button>
+          )}
+
           {effectiveStatus === 'draft' && (
-            <>
-              <Button
-                variant="outline"
-                disabled={isProcessing}
-                onClick={handleDeleteDraft}
-                className="text-error border-error/30 hover:bg-error/10"
-              >
-                Delete Draft
-              </Button>
-              <Button
-                disabled={isProcessing}
-                onClick={() => handleStatusChange('sent')}
-                className="bg-[#4c6452] hover:bg-[#3d5242] text-white flex items-center gap-1.5"
-              >
-                <Send className="w-4 h-4" />
-                Mark as Sent
-              </Button>
-            </>
+            <Button
+              disabled={isProcessing}
+              onClick={() => handleStatusChange('sent')}
+              className="bg-[#4c6452] hover:bg-[#3d5242] text-white flex items-center gap-1.5"
+            >
+              <Send className="w-4 h-4" />
+              Mark as Sent
+            </Button>
           )}
 
           {effectiveStatus === 'sent' && (
@@ -209,7 +234,9 @@ export function QuotationDetailView({
 
           <Button
             variant="outline"
-            onClick={() => window.open(`/api/pdf/quotation/${quotation.id}`, '_blank')}
+            onClick={() =>
+              window.open(`/api/pdf/quotation/${quotation.id}?hideItemPrices=${hideItemPrices}`, '_blank')
+            }
             className="flex items-center gap-1.5"
           >
             <Download className="w-4 h-4" />
@@ -226,7 +253,8 @@ export function QuotationDetailView({
         documentNumber={quotation.quotationNumber}
         defaultRecipientEmail=""
         defaultSubject={`Quotation ${quotation.quotationNumber} from VOWS`}
-        pdfDownloadUrl={`/api/pdf/quotation/${quotation.id}`}
+        pdfDownloadUrl={`/api/pdf/quotation/${quotation.id}?hideItemPrices=${hideItemPrices}`}
+        hideItemPrices={hideItemPrices}
       />
 
       {errorMsg && (
@@ -317,9 +345,26 @@ export function QuotationDetailView({
 
           {/* Line Items Table */}
           <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-[#D8E6DA] dark:border-[#2B3D2F] overflow-hidden">
-            <div className="p-4 bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] flex justify-between items-center">
-              <h3 className="font-semibold text-sm text-[#35473A] dark:text-[#A8C2AE]">Deliverables &amp; Line Items</h3>
-              <span className="text-xs text-[#5C7362] dark:text-[#8EAA94] font-medium">{items.length} items</span>
+            <div className="p-4 bg-[#F0F4F1]/70 dark:bg-[#1E2920]/40 border-b border-[#D8E6DA] dark:border-[#2B3D2F] flex flex-wrap justify-between items-center gap-2">
+              <div className="flex items-center gap-2.5">
+                <h3 className="font-semibold text-sm text-[#35473A] dark:text-[#A8C2AE]">Deliverables &amp; Line Items</h3>
+                <span className="text-xs text-[#5C7362] dark:text-[#8EAA94] font-medium">({items.length} items)</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hideItemPrices}
+                disabled={isTogglingHidePrices}
+                onClick={handleToggleHideItemPrices}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                  hideItemPrices
+                    ? 'bg-[#4C6452] text-white border-[#4C6452]'
+                    : 'bg-surface-container-lowest text-[#35473A] dark:text-[#A8C2AE] border-[#D8E6DA] dark:border-[#2B3D2F] hover:bg-surface-container'
+                }`}
+              >
+                {hideItemPrices ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{hideItemPrices ? 'Item Prices Hidden (Total Only)' : 'Hide Item Prices'}</span>
+              </button>
             </div>
             <table className="w-full text-left border-collapse text-sm">
               <thead className="bg-[#F0F4F1]/40 dark:bg-[#1E2920]/25 text-[#4A6050] dark:text-[#9BB3A1] text-xs uppercase font-medium border-b border-[#D8E6DA]/70 dark:border-[#2B3D2F]/70">
@@ -327,8 +372,12 @@ export function QuotationDetailView({
                   <th className="py-2.5 px-4 w-12">#</th>
                   <th className="py-2.5 px-4">Description</th>
                   <th className="py-2.5 px-4 text-center w-16">Qty</th>
-                  <th className="py-2.5 px-4 text-right w-32">Rate</th>
-                  <th className="py-2.5 px-4 text-right w-32">Total</th>
+                  {!hideItemPrices && (
+                    <>
+                      <th className="py-2.5 px-4 text-right w-32">Rate</th>
+                      <th className="py-2.5 px-4 text-right w-32">Total</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/20">
@@ -342,12 +391,16 @@ export function QuotationDetailView({
                       )}
                     </td>
                     <td className="py-3 px-4 text-center text-on-surface">{it.quantity}</td>
-                    <td className="py-3 px-4 text-right text-on-surface">
-                      {formatINR(BigInt(it.unitPricePaise))}
-                    </td>
-                    <td className="py-3 px-4 text-right font-medium text-on-surface">
-                      {formatINR(BigInt(it.lineTotalPaise))}
-                    </td>
+                    {!hideItemPrices && (
+                      <>
+                        <td className="py-3 px-4 text-right text-on-surface">
+                          {formatINR(BigInt(it.unitPricePaise))}
+                        </td>
+                        <td className="py-3 px-4 text-right font-medium text-on-surface">
+                          {formatINR(BigInt(it.lineTotalPaise))}
+                        </td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -382,50 +435,58 @@ export function QuotationDetailView({
               Financial Breakdown
             </h3>
 
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-on-surface-variant">Subtotal</span>
-              <span className="font-medium text-on-surface">
-                {formatINR(BigInt(quotation.subtotalPaise))}
-              </span>
-            </div>
+            {!hideItemPrices ? (
+              <>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-on-surface-variant">Subtotal</span>
+                  <span className="font-medium text-on-surface">
+                    {formatINR(BigInt(quotation.subtotalPaise))}
+                  </span>
+                </div>
 
-            {quotation.discountPaise > 0 && (
-              <div className="flex justify-between items-center text-sm text-error">
-                <span>
-                  Discount{' '}
-                  {quotation.discountType === 'percent' && quotation.discountBps
-                    ? `(${quotation.discountBps / 100}%)`
-                    : ''}
-                </span>
-                <span>-{formatINR(BigInt(quotation.discountPaise))}</span>
-              </div>
-            )}
-
-            <div className="flex justify-between items-center text-sm pt-2 border-t border-outline-variant/20 font-medium">
-              <span className="text-on-surface">Taxable Amount</span>
-              <span className="text-on-surface">{formatINR(BigInt(quotation.taxablePaise))}</span>
-            </div>
-
-            {quotation.gstApplied && quotation.taxType !== 'none' && (
-              <div className="pt-2 border-t border-outline-variant/20 space-y-1.5 text-xs text-outline">
-                {quotation.taxType === 'cgst_sgst' ? (
-                  <>
-                    <div className="flex justify-between">
-                      <span>CGST (9%)</span>
-                      <span>{formatINR(BigInt(quotation.cgstPaise))}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>SGST (9%)</span>
-                      <span>{formatINR(BigInt(quotation.sgstPaise))}</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex justify-between">
-                    <span>IGST (18%)</span>
-                    <span>{formatINR(BigInt(quotation.igstPaise))}</span>
+                {quotation.discountPaise > 0 && (
+                  <div className="flex justify-between items-center text-sm text-error">
+                    <span>
+                      Discount{' '}
+                      {quotation.discountType === 'percent' && quotation.discountBps
+                        ? `(${quotation.discountBps / 100}%)`
+                        : ''}
+                    </span>
+                    <span>-{formatINR(BigInt(quotation.discountPaise))}</span>
                   </div>
                 )}
-              </div>
+
+                <div className="flex justify-between items-center text-sm pt-2 border-t border-outline-variant/20 font-medium">
+                  <span className="text-on-surface">Taxable Amount</span>
+                  <span className="text-on-surface">{formatINR(BigInt(quotation.taxablePaise))}</span>
+                </div>
+
+                {quotation.gstApplied && quotation.taxType !== 'none' && (
+                  <div className="pt-2 border-t border-outline-variant/20 space-y-1.5 text-xs text-outline">
+                    {quotation.taxType === 'cgst_sgst' ? (
+                      <>
+                        <div className="flex justify-between">
+                          <span>CGST (9%)</span>
+                          <span>{formatINR(BigInt(quotation.cgstPaise))}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>SGST (9%)</span>
+                          <span>{formatINR(BigInt(quotation.sgstPaise))}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex justify-between">
+                        <span>IGST (18%)</span>
+                        <span>{formatINR(BigInt(quotation.igstPaise))}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-[#4C6452] dark:text-[#A8C2AE] bg-[#F0F4F1]/60 dark:bg-[#1E2920]/40 px-3 py-2 rounded-lg border border-[#D8E6DA] dark:border-[#2B3D2F]">
+                Itemized price breakup is hidden. Showing overall total only.
+              </p>
             )}
 
             <div className="pt-4 border-t border-[#D8E6DA] dark:border-[#2B3D2F]">
